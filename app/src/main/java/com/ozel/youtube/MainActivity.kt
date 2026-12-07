@@ -63,13 +63,19 @@ class MainActivity : AppCompatActivity() {
             val client = OkHttpClient()
             NewPipe.init(object : Downloader() {
                 override fun execute(req: org.schabi.newpipe.extractor.downloader.Request): Response {
-                    val b = Request.Builder().url(req.url())
+                    val b = Request.Builder()
+                        .url(req.url())
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
                     req.headers().forEach { (k, v) -> v.forEach { b.addHeader(k, it) } }
+                    if (req.dataToSend() != null) {
+                        val body = okhttp3.RequestBody.create(null, req.dataToSend()!!)
+                        b.post(body)
+                    }
                     val res = client.newCall(b.build()).execute()
                     return Response(res.code, res.message, res.headers.toMultimap(), res.body?.string() ?: "", res.request.url.toString())
                 }
             })
-        } catch (_: Exception) {}
+        } catch (_: Throwable) {}
     }
 
     private fun setupWebView() {
