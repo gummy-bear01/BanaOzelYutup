@@ -5,362 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BanaÖzelYouTube</title>
 <style>
-  :root { --card-alpha: 0.45; --accent: #ff0044; }
-  * { box-sizing: border-box; font-family: system-ui, sans-serif; }
-  body { margin: 0; background: #0d0d12 center/cover fixed no-repeat; color: #fff; min-height: 100vh; padding: 12px; }
-  .glass {
-    background: rgba(18, 18, 24, var(--card-alpha));
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    border-radius: 14px; padding: 13px; margin-bottom: 12px;
-    border: 1px solid rgba(255,255,255,0.16);
-    text-shadow: 0 1px 3px rgba(0,0,0,0.85);
-  }
-  h2, h3 { margin: 0 0 8px 0; font-size: 15px; }
-  input, select, button {
-    width: 100%; padding: 9px; margin-bottom: 8px; border-radius: 8px;
-    border: 1px solid rgba(255,255,255,0.22); background: rgba(0,0,0,0.45);
-    color: #fff; font-size: 13px;
-  }
-  button { background: var(--accent); border: none; font-weight: bold; cursor: pointer; }
-  button.sec { background: rgba(255,255,255,0.18); }
-  .row { display: flex; gap: 6px; align-items: center; }
-  .guide { font-size: 13px; line-height: 1.55; border-left: 3px solid var(--accent); }
-  .item-card {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    padding: 8px; background: rgba(0,0,0,0.42); border-radius: 10px; margin-bottom: 7px;
-    border: 1px solid rgba(255,255,255,0.12);
-  }
-  .item-card.active { border-color: var(--accent); background: rgba(255, 0, 68, 0.22); }
-  .thumb { width: 76px; height: 46px; object-fit: cover; border-radius: 6px; background: #222; flex-shrink: 0; }
-  .badge { font-size: 11px; background: var(--accent); padding: 2px 8px; border-radius: 12px; margin-left: 6px; }
-  .slider-row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; }
-  input[type=range] { padding: 0; margin: 4px 0 8px 0; }
-  .preset-chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.18); padding: 6px 10px; border-radius: 20px; font-size: 12px; margin: 4px 4px 0 0; cursor: pointer; }
-  .mini-btn { width: auto; padding: 5px 8px; margin: 0; font-size: 12px; }
+:root{--a:0.45;--c:#ff0044}
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+body{margin:0;background:#0d0d12 center/cover fixed no-repeat;color:#fff;min-height:100vh;padding:12px}
+.g{background:rgba(18,18,24,var(--a));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;padding:13px;margin-bottom:12px;border:1px solid rgba(255,255,255,.16);text-shadow:0 1px 3px rgba(0,0,0,.85)}
+h2,h3{margin:0 0 8px;font-size:15px}
+input,select,button{width:100%;padding:9px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.45);color:#fff;font-size:13px}
+button{background:var(--c);border:none;font-weight:700;cursor:pointer}
+button.s{background:rgba(255,255,255,.18)}
+.r{display:flex;gap:6px;align-items:center}
+.gd{font-size:13px;line-height:1.5;border-left:3px solid var(--c)}
+.ic{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;background:rgba(0,0,0,.42);border-radius:10px;margin-bottom:7px;border:1px solid rgba(255,255,255,.12)}
+.ic.act{border-color:var(--c);background:rgba(255,0,68,.22)}
+.th{width:76px;height:46px;object-fit:cover;border-radius:6px;background:#222;flex-shrink:0}
+.bg{font-size:11px;background:var(--c);padding:2px 8px;border-radius:12px;margin-left:6px}
+.sr{display:flex;justify-content:space-between;font-size:12px;margin-top:4px}
+input[type=range]{padding:0;margin:4px 0 8px}
+.pc{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);padding:6px 10px;border-radius:20px;font-size:12px;margin:4px 4px 0 0;cursor:pointer}
+.mb{width:auto;padding:5px 8px;margin:0;font-size:12px}
 </style>
 </head>
 <body>
-
-<div class="glass">
-  <h2>📱 1. Video İzleme Uygulamanı Seç</h2>
-  <select id="appSelect" onchange="saveApp()"><option value="">Uygulamalar yükleniyor...</option></select>
-</div>
-
-<div class="glass guide">
-  <strong>👋 Hoş Geldin! Nasıl Kullanılır?</strong><br>
-  Adım 1-Lütfen önce yukarıdan bir video oynatıcı veya video izleme uygulaması seçermisin?<br>
-  Adım 2- Seçtiğin uygulamaya git, bir videoya tıkla, paylaş sekmesinden bu uygulamayı seç.<br>
-  Adım 3-Ekran üstünde görüntüleme iznini aktif et.<br>
-  Adım 4- Uygulamadan video için png(şeffaf fotoğraf)seç,seni galeriye yönlendirir.<br>
-  İşte bu kadarr, keyifli seyirler dost🙃
-</div>
-
-<div class="glass">
-  <h3>🎬 Kaydedilen Videolar & Sıralı Oynatma Listem</h3>
-  <div class="row" style="margin-bottom:8px;">
-    <button class="sec" onclick="playPrevVideo()">⏮ Önceki</button>
-    <button onclick="playIndex(currentIndex >= 0 ? currentIndex : 0)">▶️ Listeyi Başlat</button>
-    <button class="sec" onclick="playNextVideo()">⏭ Sonraki</button>
-  </div>
-  <div id="videoHistoryList"></div>
-</div>
-
-<div class="glass">
-  <h2>🎨 Arka Plan, PNG Çerçeve & Hareketli GIF (Keychain)</h2>
-  <div class="row">
-    <label style="flex:1; font-size:11px;">Ana Arka Plan:<input type="file" id="bgInput" accept="image/*"></label>
-    <label style="flex:1; font-size:11px;">Sabit PNG Çerçeve:<input type="file" id="frameInput" accept="image/png"></label>
-    <label style="flex:1; font-size:11px;">Hareketli GIF:<input type="file" id="gifInput" accept="image/gif"></label>
-  </div>
-  <button class="sec" onclick="clearGif()">GIF'i Kaldır (Sadece Çerçeve Kalsın)</button>
-  <div class="slider-row"><span>Arka Plan Görünürlüğü (Kutu Şeffaflığı)</span><span id="alphaVal">%45</span></div>
-  <input type="range" id="alphaSlider" min="10" max="90" value="45" oninput="updateAlpha(this.value)">
-</div>
-
-<div class="glass">
-  <h3>📐 PNG Çerçeve & GIF Konum/Boyut Ayarı</h3>
-  <div class="slider-row"><span>Çerçeve Sol Boşluk (%)</span><span id="vL">0%</span></div>
-  <input type="range" id="pL" min="0" max="40" value="0" oninput="syncSliders()">
-  <div class="slider-row"><span>Çerçeve Sağ Boşluk (%)</span><span id="vR">0%</span></div>
-  <input type="range" id="pR" min="0" max="40" value="0" oninput="syncSliders()">
-  <div class="slider-row"><span>Çerçeve Üst Boşluk (%)</span><span id="vT">0%</span></div>
-  <input type="range" id="pT" min="0" max="40" value="0" oninput="syncSliders()">
-  <div class="slider-row"><span>Çerçeve Alt Boşluk (%)</span><span id="vB">0%</span></div>
-  <input type="range" id="pB" min="0" max="40" value="0" oninput="syncSliders()">
-  <div class="slider-row"><span>Köşe Yuvarlaklığı (100% = Daire/Oval)</span><span id="vRad">0%</span></div>
-  <input type="range" id="pRad" min="0" max="100" value="0" oninput="syncSliders()">
-
-  <hr style="border-color:rgba(255,255,255,0.15); margin:10px 0;">
-  <div class="slider-row"><span>🧸 GIF Yatay Konum (Sol - Sağ)</span><span id="vGX">0%</span></div>
-  <input type="range" id="gX" min="0" max="100" value="0" oninput="syncSliders()">
-  <div class="slider-row"><span>🧸 GIF Dikey Konum (Üst - Alt)</span><span id="vGY">0%</span></div>
-  <input type="range" id="gY" min="0" max="100" value="0" oninput="syncSliders()">
-  <div class="slider-row"><span>🧸 GIF Boyutu (%)</span><span id="vGS">28%</span></div>
-  <input type="range" id="gS" min="10" max="75" value="28" oninput="syncSliders()">
-
-  <div class="row">
-    <input type="text" id="presetName" placeholder="Tasarım adı (Kamera+Anahtarlık...)" style="margin:0;">
-    <button style="width:120px; margin:0;" onclick="savePreset()">💾 Kaydet</button>
-  </div>
-  <div id="presetList" style="margin-top:8px;"></div>
-</div>
-
-<div class="glass">
-  <h3>▶️ Manuel Link veya Paylaşılan Video</h3>
-  <div class="row">
-    <input type="text" id="videoUrl" placeholder="Paylaş'tan otomatik gelir veya link yapıştır..." style="margin:0;">
-    <button style="width:120px; margin:0;" onclick="startFloating()">Floating Aç</button>
-  </div>
-</div>
-
-<div class="glass">
-  <h3>📺 Özel Kanal Listem</h3>
-  <div class="row">
-    <input type="text" id="chName" placeholder="Kanal Adı">
-    <input type="text" id="chCat" placeholder="Kategori (Oyun, Müzik...)">
-  </div>
-  <input type="text" id="chUrl" placeholder="Kanal Linki (https://youtube.com@...)">
-  <button onclick="addChannel()">+ Kanala Ekle</button>
-  <div id="channelList" style="margin-top:10px;"></div>
-</div>
+<div class="g"><h2>📱 1. Video İzleme Uygulamanı Seç</h2><select id="appSelect" onchange="saveApp()"><option value="">Uygulamalar yükleniyor...</option></select></div>
+<div class="g gd"><strong>👋 Hoş Geldin! Nasıl Kullanılır?</strong><br>Adım 1-Lütfen önce yukarıdan bir video oynatıcı veya video izleme uygulaması seçermisin?<br>Adım 2- Seçtiğin uygulamaya git, bir videoya tıkla, paylaş sekmesinden bu uygulamayı seç.<br>Adım 3-Ekran üstünde görüntüleme iznini aktif et.<br>Adım 4- Uygulamadan video için png(şeffaf fotoğraf)seç,seni galeriye yönlendirir.<br>İşte bu kadarr, keyifli seyirler dost🙃</div>
+<div class="g"><h3>🎬 Kaydedilen Videolar & Sıralı Oynatma Listem</h3><div class="r" style="margin-bottom:8px"><button class="s" onclick="playPrevVideo()">⏮ Önceki</button><button onclick="playIndex(currentIndex>=0?currentIndex:0)">▶️ Listeyi Başlat</button><button class="s" onclick="playNextVideo()">⏭ Sonraki</button></div><div id="videoHistoryList"></div></div>
+<div class="g"><h2>🎨 Arka Plan, PNG Çerçeve & Hareketli GIF (Keychain)</h2><div class="r"><label style="flex:1;font-size:11px">Ana Arka Plan:<input type="file" id="bgInput" accept="image/*"></label><label style="flex:1;font-size:11px">Sabit PNG Çerçeve:<input type="file" id="frameInput" accept="image/png"></label><label style="flex:1;font-size:11px">Hareketli GIF:<input type="file" id="gifInput" accept="image/gif"></label></div><button class="s" onclick="clearGif()">GIF'i Kaldır (Sadece Çerçeve Kalsın)</button><div class="sr"><span>Arka Plan Görünürlüğü (Kutu Şeffaflığı)</span><span id="alphaVal">%45</span></div><input type="range" id="alphaSlider" min="10" max="90" value="45" oninput="updateAlpha(this.value)"></div>
+<div class="g"><h3>📐 PNG Çerçeve & GIF Konum/Boyut Ayarı</h3><div class="sr"><span>Çerçeve Sol Boşluk (%)</span><span id="vL">0%</span></div><input type="range" id="pL" min="0" max="40" value="0" oninput="syncSliders()"><div class="sr"><span>Çerçeve Sağ Boşluk (%)</span><span id="vR">0%</span></div><input type="range" id="pR" min="0" max="40" value="0" oninput="syncSliders()"><div class="sr"><span>Çerçeve Üst Boşluk (%)</span><span id="vT">0%</span></div><input type="range" id="pT" min="0" max="40" value="0" oninput="syncSliders()"><div class="sr"><span>Çerçeve Alt Boşluk (%)</span><span id="vB">0%</span></div><input type="range" id="pB" min="0" max="40" value="0" oninput="syncSliders()"><div class="sr"><span>Köşe Yuvarlaklığı (100% = Daire/Oval)</span><span id="vRad">0%</span></div><input type="range" id="pRad" min="0" max="100" value="0" oninput="syncSliders()"><hr style="border-color:rgba(255,255,255,.15);margin:10px 0"><div class="sr"><span>🧸 GIF Yatay Konum (Sol - Sağ)</span><span id="vGX">0%</span></div><input type="range" id="gX" min="0" max="100" value="0" oninput="syncSliders()"><div class="sr"><span>🧸 GIF Dikey Konum (Üst - Alt)</span><span id="vGY">0%</span></div><input type="range" id="gY" min="0" max="100" value="0" oninput="syncSliders()"><div class="sr"><span>🧸 GIF Boyutu (%)</span><span id="vGS">28%</span></div><input type="range" id="gS" min="10" max="75" value="28" oninput="syncSliders()"><div class="r"><input type="text" id="presetName" placeholder="Tasarım adı (Kamera+Anahtarlık...)" style="margin:0"><button style="width:120px;margin:0" onclick="savePreset()">💾 Kaydet</button></div><div id="presetList" style="margin-top:8px"></div></div>
+<div class="g"><h3>▶️ Manuel Link veya Paylaşılan Video</h3><div class="r"><input type="text" id="videoUrl" placeholder="Paylaş'tan otomatik gelir veya link yapıştır..." style="margin:0"><button style="width:120px;margin:0" onclick="startFloating()">Floating Aç</button></div></div>
+<div class="g"><h3>📺 Özel Kanal Listem</h3><div class="r"><input type="text" id="chName" placeholder="Kanal Adı"><input type="text" id="chCat" placeholder="Kategori (Oyun, Müzik...)"></div><input type="text" id="chUrl" placeholder="Kanal Linki (https://youtube.com@...)"><button onclick="addChannel()">+ Kanala Ekle</button><div id="channelList" style="margin-top:10px"></div></div>
 <script>
-let channels = JSON.parse(localStorage.getItem("myChannels") || "[]");
-let presets = JSON.parse(localStorage.getItem("framePresets") || "[]");
-let savedVideos = JSON.parse(localStorage.getItem("savedVideos") || "[]");
-let currentIndex = -1;
-
-const savedBg = localStorage.getItem("customBg");
-if (savedBg) document.body.style.backgroundImage = `url(${savedBg})`;
-
-const savedAlpha = localStorage.getItem("cardAlpha") || "45";
-document.getElementById("alphaSlider").value = savedAlpha;
-updateAlpha(savedAlpha);
-
-function updateAlpha(v) {
-  document.getElementById("alphaVal").innerText = "%" + v;
-  document.documentElement.style.setProperty("--card-alpha", (v / 100).toFixed(2));
-  localStorage.setItem("cardAlpha", v);
-}
-
-window.onload = function() {
-  const sel = document.getElementById("appSelect");
-  if (window.AndroidBridge && window.AndroidBridge.getInstalledApps) {
-    try {
-      const apps = JSON.parse(window.AndroidBridge.getInstalledApps());
-      apps.sort((a, b) => a.name.localeCompare(b.name));
-      sel.innerHTML = '<option value="">-- Uygulama Seçin --</option>' +
-        apps.map(a => `<option value="${a.pkg}">${a.name}</option>`).join("");
-      const savedPkg = localStorage.getItem("targetAppPkg");
-      if (savedPkg) sel.value = savedPkg;
-    } catch (e) { sel.innerHTML = '<option value="">Liste alınamadı</option>'; }
-  }
-  loadSliderState(); renderPresets(); renderChannels(); renderVideos();
-};
-
-function saveApp() { localStorage.setItem("targetAppPkg", document.getElementById("appSelect").value); }
-
-window.onSharedVideo = function(txt) {
-  const m = txt.match(/https?:\/\/[^\s]+/);
-  document.getElementById("videoUrl").value = m ? m[0] : txt;
-  startFloating();
-};
-
-window.saveVideoHistory = function(url, title, thumb) {
-  const idx = savedVideos.findIndex(v => v.url === url);
-  if (idx === -1) { savedVideos.unshift({ url, title, thumb }); currentIndex = 0; }
-  else { if (thumb) savedVideos[idx].thumb = thumb; currentIndex = idx; }
-  localStorage.setItem("savedVideos", JSON.stringify(savedVideos));
-  renderVideos();
-};
-
-function playIndex(i) {
-  if (savedVideos.length === 0) return alert("Henüz kaydedilmiş video yok.");
-  if (i < 0) i = savedVideos.length - 1;
-  if (i >= savedVideos.length) i = 0;
-  currentIndex = i;
-  document.getElementById("videoUrl").value = savedVideos[i].url;
-  renderVideos(); startFloating();
-}
-
-window.playNextVideo = function() { if (savedVideos.length > 0) playIndex(currentIndex + 1); };
-window.playPrevVideo = function() { if (savedVideos.length > 0) playIndex(currentIndex - 1); };
-
-function moveVideo(i, dir) {
-  const t = i + dir;
-  if (t < 0 || t >= savedVideos.length) return;
-  const tmp = savedVideos[i]; savedVideos[i] = savedVideos[t]; savedVideos[t] = tmp;
-  if (currentIndex === i) currentIndex = t; else if (currentIndex === t) currentIndex = i;
-  localStorage.setItem("savedVideos", JSON.stringify(savedVideos)); renderVideos();
-}
-
-function editVideo(i) {
-  const n = prompt("Video başlığını düzenle:", savedVideos[i].title);
-  if (n) { savedVideos[i].title = n; localStorage.setItem("savedVideos", JSON.stringify(savedVideos)); renderVideos(); }
-}
-
-function deleteVideo(i) {
-  savedVideos.splice(i, 1);
-  if (currentIndex >= savedVideos.length) currentIndex = savedVideos.length - 1;
-  localStorage.setItem("savedVideos", JSON.stringify(savedVideos)); renderVideos();
-}
-
-function renderVideos() {
-  const el = document.getElementById("videoHistoryList");
-  if (savedVideos.length === 0) {
-    el.innerHTML = '<small style="opacity:0.7;">Açtığınız videolar kapak resimleriyle otomatik buraya kaydedilir.</small>';
-    return;
-  }
-  el.innerHTML = savedVideos.map((v, i) => `
-    <div class="item-card ${i === currentIndex ? 'active' : ''}">
-      <img class="thumb" src="${v.thumb || ''}" onclick="playIndex(${i})">
-      <div onclick="playIndex(${i})" style="flex:1; cursor:pointer; font-size:12px; font-weight:bold; overflow:hidden;">${v.title}</div>
-      <div class="row" style="width:auto;">
-        <button class="sec mini-btn" onclick="moveVideo(${i}, -1)">▲</button>
-        <button class="sec mini-btn" onclick="moveVideo(${i}, 1)">▼</button>
-        <button class="sec mini-btn" onclick="editVideo(${i})">✏️</button>
-        <button class="mini-btn" onclick="deleteVideo(${i})">🗑️</button>
-      </div>
-    </div>
-  `).join("");
-}
-
-document.getElementById("bgInput").addEventListener("change", function(e) {
-  const r = new FileReader();
-  r.onload = () => { localStorage.setItem("customBg", r.result); document.body.style.backgroundImage = `url(${r.result})`; };
-  if (e.target.files[0]) r.readAsDataURL(e.target.files[0]);
-});
-
-document.getElementById("frameInput").addEventListener("change", function(e) {
-  const r = new FileReader();
-  r.onload = () => { localStorage.setItem("customFramePng", r.result); alert("Sabit PNG çerçeve yüklendi!"); };
-  if (e.target.files[0]) r.readAsDataURL(e.target.files[0]);
-});
-
-document.getElementById("gifInput").addEventListener("change", function(e) {
-  const r = new FileReader();
-  r.onload = () => { localStorage.setItem("customGif", r.result); alert("Hareketli GIF yüklendi! Konum ve boyutunu sürgülerden ayarlayabilirsin."); };
-  if (e.target.files[0]) r.readAsDataURL(e.target.files[0]);
-});
-
-function clearGif() { localStorage.removeItem("customGif"); alert("GIF kaldırıldı."); }
-
-function syncSliders() {
-  const s = {
-    L: document.getElementById("pL").value, R: document.getElementById("pR").value,
-    T: document.getElementById("pT").value, B: document.getElementById("pB").value,
-    Rad: document.getElementById("pRad").value,
-    GX: document.getElementById("gX").value, GY: document.getElementById("gY").value, GS: document.getElementById("gS").value
-  };
-  document.getElementById("vL").innerText = s.L + "%"; document.getElementById("vR").innerText = s.R + "%";
-  document.getElementById("vT").innerText = s.T + "%"; document.getElementById("vB").innerText = s.B + "%";
-  document.getElementById("vRad").innerText = s.Rad + "%";
-  document.getElementById("vGX").innerText = s.GX + "%"; document.getElementById("vGY").innerText = s.GY + "%";
-  document.getElementById("vGS").innerText = s.GS + "%";
-  localStorage.setItem("sliderState", JSON.stringify(s));
-}
-
-function loadSliderState() {
-  const s = JSON.parse(localStorage.getItem("sliderState") || '{"L":0,"R":0,"T":0,"B":0,"Rad":0,"GX":0,"GY":0,"GS":28}');
-  document.getElementById("pL").value = s.L || 0; document.getElementById("pR").value = s.R || 0;
-  document.getElementById("pT").value = s.T || 0; document.getElementById("pB").value = s.B || 0;
-  document.getElementById("pRad").value = s.Rad || 0;
-  document.getElementById("gX").value = s.GX || 0; document.getElementById("gY").value = s.GY || 0;
-  document.getElementById("gS").value = s.GS || 28;
-  syncSliders();
-}
-
-function savePreset() {
-  const name = document.getElementById("presetName").value.trim();
-  const png = localStorage.getItem("customFramePng") || "";
-  const gif = localStorage.getItem("customGif") || "";
-  if (!name) return alert("Tasarım profiline bir isim verin.");
-  const s = JSON.parse(localStorage.getItem("sliderState") || '{"L":0,"R":0,"T":0,"B":0,"Rad":0,"GX":0,"GY":0,"GS":28}');
-  presets.push({ name, png, gif, s });
-  localStorage.setItem("framePresets", JSON.stringify(presets));
-  document.getElementById("presetName").value = ""; renderPresets();
-}
-
-function applyPreset(i) {
-  const p = presets[i];
-  if (p.png) localStorage.setItem("customFramePng", p.png); else localStorage.removeItem("customFramePng");
-  if (p.gif) localStorage.setItem("customGif", p.gif); else localStorage.removeItem("customGif");
-  localStorage.setItem("sliderState", JSON.stringify(p.s));
-  loadSliderState(); alert(`"${p.name}" tasarımı aktif edildi!`);
-}
-
-function deletePreset(i, ev) {
-  ev.stopPropagation(); presets.splice(i, 1);
-  localStorage.setItem("framePresets", JSON.stringify(presets)); renderPresets();
-}
-
-function renderPresets() {
-  document.getElementById("presetList").innerHTML = presets.map((p, i) => `
-    <span class="preset-chip" onclick="applyPreset(${i})">✨ ${p.name} <b onclick="deletePreset(${i}, event)" style="color:#ff6b81;">✕</b></span>
-  `).join("");
-}
-
-function startFloating() {
-  const url = document.getElementById("videoUrl").value.trim();
-  if (!url) return alert("Önce bir video paylaşın veya link yapıştırın.");
-  const png = localStorage.getItem("customFramePng") || "";
-  const gif = localStorage.getItem("customGif") || "";
-  const s = JSON.parse(localStorage.getItem("sliderState") || '{"L":0,"R":0,"T":0,"B":0,"Rad":0,"GX":0,"GY":0,"GS":28}');
-  if (window.AndroidBridge) {
-    window.AndroidBridge.openFloating(
-      url, png, gif,
-      parseFloat(s.L||0), parseFloat(s.T||0), parseFloat(s.R||0), parseFloat(s.B||0), parseFloat(s.Rad||0),
-      parseFloat(s.GX||0), parseFloat(s.GY||0), parseFloat(s.GS||28)
-    );
-  }
-}
-
-function addChannel() {
-  const name = document.getElementById("chName").value.trim();
-  const cat = document.getElementById("chCat").value.trim() || "Genel";
-  const url = document.getElementById("chUrl").value.trim();
-  if (!name || !url) return alert("Kanal adı ve linki gerekli.");
-  channels.push({ name, cat, url });
-  localStorage.setItem("myChannels", JSON.stringify(channels));
-  document.getElementById("chName").value = ""; document.getElementById("chUrl").value = "";
-  renderChannels();
-}
-
-function openChannel(url) {
-  const pkg = localStorage.getItem("targetAppPkg") || "";
-  if (window.AndroidBridge && window.AndroidBridge.openUrlInApp) window.AndroidBridge.openUrlInApp(url, pkg);
-  else window.open(url, "_blank");
-}
-
-function editChannel(i) {
-  const n = prompt("Yeni kanal adı:", channels[i].name);
-  if (n) { channels[i].name = n; localStorage.setItem("myChannels", JSON.stringify(channels)); renderChannels(); }
-}
-
-function deleteChannel(i) {
-channels.splice(i, 1); localStorage.setItem("myChannels", JSON.stringify(channels)); renderChannels();
-}
-function renderChannels() {
-document.getElementById("channelList").innerHTML = channels.map((c, i) => <div class="item-card"> <div onclick="openChannel('${c.url.replace(/'/g, "\\'")}')" style="cursor:pointer; flex:1; padding:4px 0;"> <span style="font-weight:bold; text-decoration:underline;">${c.name}</span> <span class="badge">${c.cat}</span> </div> <div class="row" style="width:auto;"> <button class="sec mini-btn" onclick="editChannel(${i})">✏️</button> <button class="mini-btn" onclick="deleteChannel(${i})">🗑️</button> </div> </div>).join("");
-}
-  function deleteChannel(i) {
-  channels.splice(i, 1); localStorage.setItem("myChannels", JSON.stringify(channels)); renderChannels();
-}
-
-function renderChannels() {
-  document.getElementById("channelList").innerHTML = channels.map((c, i) => `
-    <div class="item-card">
-      <div onclick="openChannel('${c.url.replace(/'/g, "\\'")}')" style="cursor:pointer; flex:1; padding:4px 0;">
-        <span style="font-weight:bold; text-decoration:underline;">${c.name}</span>
-        <span class="badge">${c.cat}</span>
-      </div>
-      <div class="row" style="width:auto;">
-        <button class="sec mini-btn" onclick="editChannel(${i})">✏️</button>
-        <button class="mini-btn" onclick="deleteChannel(${i})">🗑️</button>
-      </div>
-    </div>
-  `).join("");
-}
+let channels=JSON.parse(localStorage.getItem("myChannels")||"[]"),presets=JSON.parse(localStorage.getItem("framePresets")||"[]"),savedVideos=JSON.parse(localStorage.getItem("savedVideos")||"[]"),currentIndex=-1;
+const savedBg=localStorage.getItem("customBg");if(savedBg)document.body.style.backgroundImage=`url(${savedBg})`;
+const savedAlpha=localStorage.getItem("cardAlpha")||"45";document.getElementById("alphaSlider").value=savedAlpha;updateAlpha(savedAlpha);
+function updateAlpha(v){document.getElementById("alphaVal").innerText="%"+v;document.documentElement.style.setProperty("--a",(v/100).toFixed(2));localStorage.setItem("cardAlpha",v)}
+window.onload=function(){const sel=document.getElementById("appSelect");if(window.AndroidBridge&&window.AndroidBridge.getInstalledApps){try{const apps=JSON.parse(window.AndroidBridge.getInstalledApps());apps.sort((a,b)=>a.name.localeCompare(b.name));sel.innerHTML='<option value="">-- Uygulama Seçin --</option>'+apps.map(a=>`<option value="${a.pkg}">${a.name}</option>`).join("");const sp=localStorage.getItem("targetAppPkg");if(sp)sel.value=sp}catch(e){sel.innerHTML='<option value="">Liste alınamadı</option>'}}loadSliderState();renderPresets();renderChannels();renderVideos()};
+function saveApp(){localStorage.setItem("targetAppPkg",document.getElementById("appSelect").value)}
+window.onSharedVideo=function(txt){const m=txt.match(/https?:\/\/[^\s]+/);document.getElementById("videoUrl").value=m?m[0]:txt;startFloating()};
+window.saveVideoHistory=function(url,title,thumb){const idx=savedVideos.findIndex(v=>v.url===url);if(idx===-1){savedVideos.unshift({url,title,thumb});currentIndex=0}else{if(thumb)savedVideos[idx].thumb=thumb;currentIndex=idx}localStorage.setItem("savedVideos",JSON.stringify(savedVideos));renderVideos()};
+function playIndex(i){if(savedVideos.length===0)return alert("Henüz kaydedilmiş video yok.");if(i<0)i=savedVideos.length-1;if(i>=savedVideos.length)i=0;currentIndex=i;document.getElementById("videoUrl").value=savedVideos[i].url;renderVideos();startFloating()}
+window.playNextVideo=function(){if(savedVideos.length>0)playIndex(currentIndex+1)};
+window.playPrevVideo=function(){if(savedVideos.length>0)playIndex(currentIndex-1)};
+function moveVideo(i,dir){const t=i+dir;if(t<0||t>=savedVideos.length)return;const tmp=savedVideos[i];savedVideos[i]=savedVideos[t];savedVideos[t]=tmp;if(currentIndex===i)currentIndex=t;else if(currentIndex===t)currentIndex=i;localStorage.setItem("savedVideos",JSON.stringify(savedVideos));renderVideos()}
+function editVideo(i){const n=prompt("Video başlığını düzenle:",savedVideos[i].title);if(n){savedVideos[i].title=n;localStorage.setItem("savedVideos",JSON.stringify(savedVideos));renderVideos()}}
+function deleteVideo(i){savedVideos.splice(i,1);if(currentIndex>=savedVideos.length)currentIndex=savedVideos.length-1;localStorage.setItem("savedVideos",JSON.stringify(savedVideos));renderVideos()}
+function renderVideos(){const el=document.getElementById("videoHistoryList");if(savedVideos.length===0){el.innerHTML='<small style="opacity:.7">Açtığınız videolar kapak resimleriyle otomatik buraya kaydedilir.</small>';return}el.innerHTML=savedVideos.map((v,i)=>`<div class="ic ${i===currentIndex?'act':''}"><img class="th" src="${v.thumb||''}" onclick="playIndex(${i})"><div onclick="playIndex(${i})" style="flex:1;cursor:pointer;font-size:12px;font-weight:bold;overflow:hidden">${v.title}</div><div class="r" style="width:auto"><button class="s mb" onclick="moveVideo(${i},-1)">▲</button><button class="s mb" onclick="moveVideo(${i},1)">▼</button><button class="s mb" onclick="editVideo(${i})">✏️</button><button class="mb" onclick="deleteVideo(${i})">🗑️</button></div></div>`).join("")}
+document.getElementById("bgInput").addEventListener("change",function(e){const r=new FileReader();r.onload=()=>{localStorage.setItem("customBg",r.result);document.body.style.backgroundImage=`url(${r.result})`};if(e.target.files[0])r.readAsDataURL(e.target.files[0])});
+document.getElementById("frameInput").addEventListener("change",function(e){const r=new FileReader();r.onload=()=>{localStorage.setItem("customFramePng",r.result);alert("Sabit PNG çerçeve yüklendi!")};if(e.target.files[0])r.readAsDataURL(e.target.files[0])});
+document.getElementById("gifInput").addEventListener("change",function(e){const r=new FileReader();r.onload=()=>{localStorage.setItem("customGif",r.result);alert("Hareketli GIF yüklendi!")};if(e.target.files[0])r.readAsDataURL(e.target.files[0])});
+function clearGif(){localStorage.removeItem("customGif");alert("GIF kaldırıldı.")}
+function syncSliders(){const s={L:document.getElementById("pL").value,R:document.getElementById("pR").value,T:document.getElementById("pT").value,B:document.getElementById("pB").value,Rad:document.getElementById("pRad").value,GX:document.getElementById("gX").value,GY:document.getElementById("gY").value,GS:document.getElementById("gS").value};document.getElementById("vL").innerText=s.L+"%";document.getElementById("vR").innerText=s.R+"%";document.getElementById("vT").innerText=s.T+"%";document.getElementById("vB").innerText=s.B+"%";document.getElementById("vRad").innerText=s.Rad+"%";document.getElementById("vGX").innerText=s.GX+"%";document.getElementById("vGY").innerText=s.GY+"%";document.getElementById("vGS").innerText=s.GS+"%";localStorage.setItem("sliderState",JSON.stringify(s))}
+function loadSliderState(){const s=JSON.parse(localStorage.getItem("sliderState")||'{"L":0,"R":0,"T":0,"B":0,"Rad":0,"GX":0,"GY":0,"GS":28}');document.getElementById("pL").value=s.L||0;document.getElementById("pR").value=s.R||0;document.getElementById("pT").value=s.T||0;document.getElementById("pB").value=s.B||0;document.getElementById("pRad").value=s.Rad||0;document.getElementById("gX").value=s.GX||0;document.getElementById("gY").value=s.GY||0;document.getElementById("gS").value=s.GS||28;syncSliders()}
+function savePreset(){const name=document.getElementById("presetName").value.trim(),png=localStorage.getItem("customFramePng")||"",gif=localStorage.getItem("customGif")||"";if(!name)return alert("Tasarım profiline bir isim verin.");const s=JSON.parse(localStorage.getItem("sliderState")||'{"L":0,"R":0,"T":0,"B":0,"Rad":0,"GX":0,"GY":0,"GS":28}');presets.push({name,png,gif,s});localStorage.setItem("framePresets",JSON.stringify(presets));document.getElementById("presetName").value="";renderPresets()}
+function applyPreset(i){const p=presets[i];if(p.png)localStorage.setItem("customFramePng",p.png);else localStorage.removeItem("customFramePng");if(p.gif)localStorage.setItem("customGif",p.gif);else localStorage.removeItem("customGif");localStorage.setItem("sliderState",JSON.stringify(p.s));loadSliderState();alert(`"${p.name}" tasarımı aktif edildi!`)}
+function deletePreset(i,ev){ev.stopPropagation();presets.splice(i,1);localStorage.setItem("framePresets",JSON.stringify(presets));renderPresets()}
+function renderPresets(){document.getElementById("presetList").innerHTML=presets.map((p,i)=>`<span class="pc" onclick="applyPreset(${i})">✨ ${p.name} <b onclick="deletePreset(${i},event)" style="color:#ff6b81">✕</b></span>`).join("")}
+function startFloating(){const url=document.getElementById("videoUrl").value.trim();if(!url)return alert("Önce bir video paylaşın veya link yapıştırın.");const png=localStorage.getItem("customFramePng")||"",gif=localStorage.getItem("customGif")||"",s=JSON.parse(localStorage.getItem("sliderState")||'{"L":0,"R":0,"T":0,"B":0,"Rad":0,"GX":0,"GY":0,"GS":28}');if(window.AndroidBridge){window.AndroidBridge.openFloating(url,png,gif,parseFloat(s.L||0),parseFloat(s.T||0),parseFloat(s.R||0),parseFloat(s.B||0),parseFloat(s.Rad||0),parseFloat(s.GX||0),parseFloat(s.GY||0),parseFloat(s.GS||28))}}
+function addChannel(){const name=document.getElementById("chName").value.trim(),cat=document.getElementById("chCat").value.trim()||"Genel",url=document.getElementById("chUrl").value.trim();if(!name||!url)return alert("Kanal adı ve linki gerekli.");channels.push({name,cat,url});localStorage.setItem("myChannels",JSON.stringify(channels));document.getElementById("chName").value="";document.getElementById("chUrl").value="";renderChannels()}
+function openChannel(url){const pkg=localStorage.getItem("targetAppPkg")||"";if(window.AndroidBridge&&window.AndroidBridge.openUrlInApp)window.AndroidBridge.openUrlInApp(url,pkg);else window.open(url,"_blank")}
+function editChannel(i){const n=prompt("Yeni kanal adı:",channels[i].name);if(n){channels[i].name=n;localStorage.setItem("myChannels",JSON.stringify(channels));renderChannels()}}
+function deleteChannel(i){channels.splice(i,1);localStorage.setItem("myChannels",JSON.stringify(channels));renderChannels()}
+function renderChannels(){document.getElementById("channelList").innerHTML=channels.map((c,i)=>`<div class="ic"><div onclick="openChannel('${c.url.replace(/'/g,"\\'")}')" style="cursor:pointer;flex:1;padding:4px 0"><span style="font-weight:bold;text-decoration:underline">${c.name}</span><span class="bg">${c.cat}</span></div><div class="r" style="width:auto"><button class="s mb" onclick="editChannel(${i})">✏️</button><button class="mb" onclick="deleteChannel(${i})">🗑️</button></div></div>`).join("")}
 </script>
 </body>
 </html>
-
