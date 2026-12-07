@@ -2,6 +2,7 @@ package com.ozel.youtube
 
 import android.content.Context
 import android.graphics.*
+import android.graphics.drawable.AnimatedImageDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -21,6 +22,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import java.nio.ByteBuffer
 
 class FloatingManager(
     private val context: Context,
@@ -35,8 +37,9 @@ class FloatingManager(
     var subsEnabled = true
 
     fun show(
-        streamUrl: String, subtitleUrl: String, frameBase64: String,
-        padL: Float, padT: Float, padR: Float, padB: Float, radiusPct: Float
+        streamUrl: String, subtitleUrl: String, frameBase64: String, gifBase64: String,
+        padL: Float, padT: Float, padR: Float, padB: Float, radiusPct: Float,
+        gifX: Float, gifY: Float, gifSize: Float
     ) {
         remove()
         val dm = context.resources.displayMetrics
@@ -91,6 +94,20 @@ class FloatingManager(
             } catch (_: Exception) {}
         }
 
+        var gifImgView: ImageView? = null
+        if (gifBase64.contains(",") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                val gBytes = Base64.decode(gifBase64.substringAfter(","), Base64.DEFAULT)
+                val source = ImageDecoder.createSource(ByteBuffer.wrap(gBytes))
+                val drawable = ImageDecoder.decodeDrawable(source)
+                gifImgView = ImageView(context).apply {
+                    setImageDrawable(drawable); setBackgroundColor(Color.TRANSPARENT); isClickable = false
+                }
+                if (drawable is AnimatedImageDrawable) drawable.start()
+                container.addView(gifImgView)
+            } catch (_: Exception) {}
+        }
+
         fun updateLayout(w: Int, h: Int) {
             val lp = videoWrapper.layoutParams as FrameLayout.LayoutParams
             lp.setMargins((w * (padL / 100f)).toInt(), (h * (padT / 100f)).toInt(), (w * (padR / 100f)).toInt(), (h * (padB / 100f)).toInt())
@@ -101,6 +118,13 @@ class FloatingManager(
                 }
             }
             videoWrapper.invalidateOutline()
+            gifImgView?.let { gv ->
+                val sizePx = (minOf(w, h) * (gifSize / 100f)).toInt().coerceAtLeast(30)
+                gv.layoutParams = FrameLayout.LayoutParams(sizePx, sizePx).apply {
+                    leftMargin = ((w - sizePx) * (gifX / 100f)).toInt()
+                    topMargin = ((h - sizePx) * (gifY / 100f)).toInt()
+                }
+            }
         }
         updateLayout(params.width, params.height)
 
@@ -165,17 +189,16 @@ class FloatingManager(
                 MotionEvent.ACTION_MOVE -> {
                     params.x = (iX + (e.rawX - itX).toInt()).coerceIn(0, (screenW - params.width).coerceAtLeast(0))
                     params.y = (iY + (e.rawY - itY).toInt()).coerceIn(0, (screenH - params.height).coerceAtLeast(0))
-                    windowManager.updateViewLayout(container, params); true
-                }
-                else -> false
-            }
-        }
-
-        floatingView = container; windowManager.addView(container, params)
-    }
-
-    fun remove() {
-        hideHandler.removeCallbacksAndMessages(null); exoPlayer?.release(); exoPlayer = null
-        floatingView?.let { windowManager.removeView(it); floatingView = null }
-    }
+windowManager.updateViewLayout(container, params); true
 }
+else -> false
+}
+}
+floatingView = container; windowManager.addView(container, params)
+}
+fun remove() {
+hideHandler.removeCallbacksAndMessages(null); exoPlayer?.release(); exoPlayer = null
+floatingView?.let { windowManager.removeView(it); floatingView = null }
+}
+}
+                    
