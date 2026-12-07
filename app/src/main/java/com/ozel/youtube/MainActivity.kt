@@ -2,6 +2,8 @@ package com.ozel.youtube
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -24,19 +26,40 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var floatingView: View? = null
+    private var exoPlayer: ExoPlayer? = null
     private lateinit var windowManager: WindowManager
+    private val executor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+
+        initNewPipe()
 
         webView = WebView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -49,6 +72,39 @@ class MainActivity : AppCompatActivity() {
 
         setupWebView()
         webView.loadUrl("file:///android_asset/index.html")
+        handleShareIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+            webView.postDelayed({
+                val safeUrl = sharedText.replace("'", "\\'")
+                webView.evaluateJavascript("receiveSharedUrl('$safeUrl')", null)
+            }, 800)
+        }
+    }
+
+    private fun initNewPipe() {
+        try {
+            val client = OkHttpClient()
+            NewPipe.init(object : Downloader() {
+                override fun execute(request: org.schabi.newpipe.extractor.downloader.Request): Response {
+                    val reqBuilder = Request.Builder().url(request.url())
+                    request.headers().forEach { (k, v) -> v.forEach { reqBuilder.addHeader(k, it) } }
+                    val res = client.newCall(reqBuilder.build()).execute()
+                    val body = res.body?.string() ?: ""
+                    return Response(res.code, res.message, res.headers.toMultimap(), body, res.request.url.toString())
+                }
+            })
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     private fun setupWebView() {
@@ -94,20 +150,72 @@ class MainActivity : AppCompatActivity() {
 
     inner class WebAppInterface {
         @JavascriptInterface
-        fun openFloating(videoId: String, frameBase64: String) {
+        fun getInstalledApps(): String {
+            val pm = packageManager
+            val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+            val jsonArray = JSONArray()
+            for (app in apps) {
+                if ((app.flags and ApplicationInfo.FLAG_SYSTEM) == 0 || app.packageName.contains("youtube", true)) {
+                    val obj = JSONObject()
+                    obj.put("name", pm.getApplicationLabel(app).toString())
+                    obj.put("pkg", app.packageName)
+                    jsonArray.put(obj)
+                }
+            }
+            return jsonArray.toString()
+        }
+
+        @JavascriptInterface
+        fun openUrlInApp(url: String, packageName: String) {
+            runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    if (packageName.isNotEmpty()) {
+                        intent.setPackage(packageName)
+                    }
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Seçilen uygulama açılamadı, tarayıcı deneniyor...", Toast.LENGTH_SHORT).show()
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openFloatingAdFree(videoUrl: String, frameBase64: String) {
             runOnUiThread {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
                     Toast.makeText(this@MainActivity, "Lütfen ekran üzerinde gösterme izni verin", Toast.LENGTH_LONG).show()
                     val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
                     startActivity(intent)
-                } else {
-                    showFloatingWindow(videoId, frameBase64)
+                    return@runOnUiThread
+                }
+                Toast.makeText(this@MainActivity, "Reklamsız video akışı hazırlanıyor...", Toast.LENGTH_SHORT).show()
+            }
+
+            executor.execute {
+                try {
+                    val info = StreamInfo.getInfo(ServiceList.YouTube, videoUrl)
+                    val streamUrl = info.videoStreams.maxByOrNull { it.resolution }?.content
+                        ?: info.hlsUrl
+                    runOnUiThread {
+                        if (!streamUrl.isNullOrEmpty()) {
+                            showFloatingExoPlayer(streamUrl, frameBase64)
+                        } else {
+                            Toast.makeText(this@MainActivity, "Video akışı alınamadı", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        Toast.makeText(this@MainActivity, "Hata: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
                 }
             }
         }
     }
 
-    private fun showFloatingWindow(videoId: String, frameBase64: String) {
+    @OptIn(UnstableApi::class)
+    private fun showFloatingExoPlayer(streamUrl: String, frameBase64: String) {
         removeFloatingWindow()
 
         val layoutFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -117,113 +225,35 @@ class MainActivity : AppCompatActivity() {
         }
 
         val params = WindowManager.LayoutParams(
-            720,
-            450,
+            760,
+            460,
             layoutFlag,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 100
-            y = 150
+            x = 80
+            y = 140
         }
 
-        // Tamamen şeffaf ana kapsayıcı (Hayalet kenar / gölge oluşmaz)
         val container = FrameLayout(this).apply {
             setBackgroundColor(Color.TRANSPARENT)
             elevation = 0f
         }
 
-        // Video Oynatıcı (Seçilen videoyu doğrudan başlatır)
-        val playerWebView = WebView(this).apply {
+        exoPlayer = ExoPlayer.Builder(this).build().apply {
+            setMediaItem(MediaItem.fromUri(streamUrl))
+            prepare()
+            playWhenReady = true
+        }
+
+        val playerView = PlayerView(this).apply {
+            player = exoPlayer
+            useController = true
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            setBackgroundColor(Color.BLACK)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             ).apply {
-                setMargins(36, 36, 36, 36)
-            }
-            setBackgroundColor(Color.TRANSPARENT)
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = false
-            webViewClient = WebViewClient()
-            loadUrl("https://youtube.com")
-        }
-        container.addView(playerWebView)
-
-        // Galeriden seçilen şeffaf PNG çerçeve katmanı (Dokunmayı engellemez)
-        if (frameBase64.isNotEmpty() && frameBase64.contains(",")) {
-            try {
-                val pureBase64 = frameBase64.substringAfter(",")
-                val decodedBytes = Base64.decode(pureBase64, Base64.DEFAULT)
-                val bitmap = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
-                val frameImage = ImageView(this).apply {
-                    layoutParams = FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    scaleType = ImageView.ScaleType.FIT_XY
-                    setImageBitmap(bitmap)
-                    setBackgroundColor(Color.TRANSPARENT)
-                    isClickable = false
-                    isFocusable = false
-                }
-                container.addView(frameImage)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-
-        // Kapatma Butonu
-        val closeBtn = Button(this).apply {
-            text = "✕"
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#99000000"))
-            layoutParams = FrameLayout.LayoutParams(90, 90).apply {
-                gravity = Gravity.TOP or Gravity.END
-                setMargins(0, 10, 10, 0)
-            }
-            setOnClickListener { removeFloatingWindow() }
-        }
-        container.addView(closeBtn)
-
-        // Pencereyi sürükleme hareketi
-        var initialX = 0
-        var initialY = 0
-        var initialTouchX = 0f
-        var initialTouchY = 0f
-
-        container.setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    initialX = params.x
-                    initialY = params.y
-                    initialTouchX = event.rawX
-                    initialTouchY = event.rawY
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    params.x = initialX + (event.rawX - initialTouchX).toInt()
-                    params.y = initialY + (event.rawY - initialTouchY).toInt()
-                    windowManager.updateViewLayout(container, params)
-                    true
-                }
-                else -> false
-            }
-        }
-
-        floatingView = container
-        windowManager.addView(container, params)
-    }
-
-    private fun removeFloatingWindow() {
-        floatingView?.let {
-            windowManager.removeView(it)
-            floatingView = null
-        }
-    }
-
-    override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
-    }
-}
+                setMargins(28, 28, 28, 28)
