@@ -39,20 +39,14 @@ class MainActivity : AppCompatActivity() {
         )
         initNewPipe()
 
-        webView = WebView(this).apply {
-            layoutParams = ViewGroup.LayoutParams(-1, -1)
-            setBackgroundColor(Color.BLACK)
-        }
+        webView = WebView(this).apply { layoutParams = ViewGroup.LayoutParams(-1, -1); setBackgroundColor(Color.BLACK) }
         setContentView(webView)
         setupWebView()
         webView.loadUrl("file:///android_asset/index.html")
         handleIntent(intent)
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleIntent(intent)
-    }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleIntent(intent) }
 
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
@@ -69,13 +63,10 @@ class MainActivity : AppCompatActivity() {
             val client = OkHttpClient()
             NewPipe.init(object : Downloader() {
                 override fun execute(req: org.schabi.newpipe.extractor.downloader.Request): Response {
-                    val b = Request.Builder()
-                        .url(req.url())
+                    val b = Request.Builder().url(req.url())
                         .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
                     req.headers().forEach { (k, v) -> v.forEach { b.addHeader(k, it) } }
-                    if (req.dataToSend() != null) {
-                        b.post(req.dataToSend()!!.toRequestBody(null))
-                    }
+                    if (req.dataToSend() != null) b.post(req.dataToSend()!!.toRequestBody(null))
                     val res = client.newCall(b.build()).execute()
                     return Response(res.code, res.message, res.headers.toMultimap(), res.body?.string() ?: "", res.request.url.toString())
                 }
@@ -127,11 +118,10 @@ class MainActivity : AppCompatActivity() {
                 try {
                     var fixedUrl = url.trim()
                     if (!fixedUrl.startsWith("http")) fixedUrl = "https://$fixedUrl"
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fixedUrl)).apply {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fixedUrl)).apply {
                         if (pkg.isNotEmpty()) setPackage(pkg)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    startActivity(intent)
+                    })
                 } catch (_: Throwable) {
                     Toast.makeText(this@MainActivity, "Seçilen uygulama bu linki açamadı", Toast.LENGTH_SHORT).show()
                 }
@@ -140,8 +130,9 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun openFloating(
-            videoUrl: String, frameBase64: String,
-            padL: Float, padT: Float, padR: Float, padB: Float, radius: Float
+            videoUrl: String, frameBase64: String, gifBase64: String,
+            padL: Float, padT: Float, padR: Float, padB: Float, radius: Float,
+            gifX: Float, gifY: Float, gifSize: Float
         ) {
             runOnUiThread {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
@@ -170,7 +161,7 @@ class MainActivity : AppCompatActivity() {
                         runOnUiThread {
                             if (!url.isNullOrEmpty()) {
                                 webView.evaluateJavascript("if(window.saveVideoHistory) window.saveVideoHistory('$videoUrl', '$title', '$thumb');", null)
-                                floatingManager.show(url, finalSubUrl, frameBase64, padL, padT, padR, padB, radius)
+                                floatingManager.show(url, finalSubUrl, frameBase64, gifBase64, padL, padT, padR, padB, radius, gifX, gifY, gifSize)
                             } else {
                                 Toast.makeText(this@MainActivity, "Video akışı alınamadı", Toast.LENGTH_SHORT).show()
                             }
