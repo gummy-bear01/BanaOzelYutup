@@ -12,8 +12,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.Downloader
@@ -30,7 +32,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        floatingManager = FloatingManager(this)
+        floatingManager = FloatingManager(
+            this,
+            onPrev = { runOnUiThread { webView.evaluateJavascript("if(window.playPrevVideo) window.playPrevVideo();", null) } },
+            onNext = { runOnUiThread { webView.evaluateJavascript("if(window.playNextVideo) window.playNextVideo();", null) } }
+        )
         initNewPipe()
 
         webView = WebView(this).apply {
@@ -54,7 +60,7 @@ class MainActivity : AppCompatActivity() {
             webView.postDelayed({
                 val safe = text.replace("'", "\\'").replace("\n", " ")
                 webView.evaluateJavascript("if(window.onSharedVideo) window.onSharedVideo('$safe');", null)
-            }, 1200)
+            }, 1000)
         }
     }
 
@@ -68,8 +74,7 @@ class MainActivity : AppCompatActivity() {
                         .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
                     req.headers().forEach { (k, v) -> v.forEach { b.addHeader(k, it) } }
                     if (req.dataToSend() != null) {
-                        val body = okhttp3.RequestBody.create(null, req.dataToSend()!!)
-                        b.post(body)
+                        b.post(req.dataToSend()!!.toRequestBody(null))
                     }
                     val res = client.newCall(b.build()).execute()
                     return Response(res.code, res.message, res.headers.toMultimap(), res.body?.string() ?: "", res.request.url.toString())
@@ -120,32 +125,55 @@ class MainActivity : AppCompatActivity() {
         fun openUrlInApp(url: String, pkg: String) {
             runOnUiThread {
                 try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                    var fixedUrl = url.trim()
+                    if (!fixedUrl.startsWith("http")) fixedUrl = "https://$fixedUrl"
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fixedUrl)).apply {
                         if (pkg.isNotEmpty()) setPackage(pkg)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    })
-                } catch (_: Exception) {
-                    Toast.makeText(this@MainActivity, "Uygulama açılamadı", Toast.LENGTH_SHORT).show()
+                    }
+                    startActivity(intent)
+                } catch (_: Throwable) {
+                    Toast.makeText(this@MainActivity, "Seçilen uygulama bu linki açamadı", Toast.LENGTH_SHORT).show()
                 }
             }
         }
 
         @JavascriptInterface
-        fun openFloating(videoUrl: String, frameBase64: String) {
+        fun openFloating(
+            videoUrl: String, frameBase64: String,
+            padL: Float, padT: Float, padR: Float, padB: Float, radius: Float
+        ) {
             runOnUiThread {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
                     Toast.makeText(this@MainActivity, "Ekran üzerinde gösterme izni verin", Toast.LENGTH_LONG).show()
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                     return@runOnUiThread
                 }
-                Toast.makeText(this@MainActivity, "Reklamsız video hazırlanıyor...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "Video ve Türkçe altyazı hazırlanıyor...", Toast.LENGTH_SHORT).show()
                 executor.execute {
                     try {
                         val info = StreamInfo.getInfo(ServiceList.YouTube, videoUrl)
-                        val url = info.videoStreams.filter { !it.isVideoOnly }.maxByOrNull { it.resolution.replace("p", "").toIntOrNull() ?: 0 }?.content ?: info.hlsUrl
+                        val url = info.videoStreams.filter { !it.isVideoOnly }
+                            .maxByOrNull { it.resolution.replace("p", "").toIntOrNull() ?: 0 }?.content ?: info.hlsUrl
+
+                        val trSub = info.subtitles.firstOrNull { it.languageTag.startsWith("tr") && it.format == MediaFormat.VTT }?.content
+                        val anySub = info.subtitles.firstOrNull { it.format == MediaFormat.VTT }?.content
+                        val finalSubUrl = when {
+                            !trSub.isNullOrEmpty() -> trSub
+                            !anySub.isNullOrEmpty() -> if (anySub.contains("?")) "$anySub&tlang=tr" else "$anySub?tlang=tr"
+                            else -> ""
+                        }
+
+                        val title = (info.name ?: "YouTube Videosu").replace("'", "\\'")
+                        val thumb = info.thumbnails.maxByOrNull { it.width }?.url ?: ""
+
                         runOnUiThread {
-                            if (!url.isNullOrEmpty()) floatingManager.show(url, frameBase64)
-                            else Toast.makeText(this@MainActivity, "Akış alınamadı", Toast.LENGTH_SHORT).show()
+                            if (!url.isNullOrEmpty()) {
+                                webView.evaluateJavascript("if(window.saveVideoHistory) window.saveVideoHistory('$videoUrl', '$title', '$thumb');", null)
+                                floatingManager.show(url, finalSubUrl, frameBase64, padL, padT, padR, padB, radius)
+                            } else {
+                                Toast.makeText(this@MainActivity, "Video akışı alınamadı", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     } catch (e: Throwable) {
                         runOnUiThread { Toast.makeText(this@MainActivity, "Hata: ${e.message}", Toast.LENGTH_SHORT).show() }
