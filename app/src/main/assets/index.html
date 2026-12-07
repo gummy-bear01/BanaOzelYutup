@@ -342,3 +342,25 @@ channels.splice(i, 1); localStorage.setItem("myChannels", JSON.stringify(channel
 function renderChannels() {
 document.getElementById("channelList").innerHTML = channels.map((c, i) => <div class="item-card"> <div onclick="openChannel('${c.url.replace(/'/g, "\\'")}')" style="cursor:pointer; flex:1; padding:4px 0;"> <span style="font-weight:bold; text-decoration:underline;">${c.name}</span> <span class="badge">${c.cat}</span> </div> <div class="row" style="width:auto;"> <button class="sec mini-btn" onclick="editChannel(${i})">✏️</button> <button class="mini-btn" onclick="deleteChannel(${i})">🗑️</button> </div> </div>).join("");
 }
+  function deleteChannel(i) {
+  channels.splice(i, 1); localStorage.setItem("myChannels", JSON.stringify(channels)); renderChannels();
+}
+
+function renderChannels() {
+  document.getElementById("channelList").innerHTML = channels.map((c, i) => `
+    <div class="item-card">
+      <div onclick="openChannel('${c.url.replace(/'/g, "\\'")}')" style="cursor:pointer; flex:1; padding:4px 0;">
+        <span style="font-weight:bold; text-decoration:underline;">${c.name}</span>
+        <span class="badge">${c.cat}</span>
+      </div>
+      <div class="row" style="width:auto;">
+        <button class="sec mini-btn" onclick="editChannel(${i})">✏️</button>
+        <button class="mini-btn" onclick="deleteChannel(${i})">🗑️</button>
+      </div>
+    </div>
+  `).join("");
+}
+</script>
+</body>
+</html>
+
