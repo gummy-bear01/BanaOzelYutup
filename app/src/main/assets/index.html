@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BanaÖzelYouTube</title>
+<style>
+  :root { --bg: #0f0f0f; --card: rgba(25, 25, 25, 0.82); --accent: #ff0033; --text: #ffffff; }
+  * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+  body { margin: 0; background: var(--bg) center/cover fixed no-repeat; color: var(--text); min-height: 100vh; padding: 16px; }
+  .glass { background: var(--card); backdrop-filter: blur(10px); border-radius: 14px; padding: 14px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.1); }
+  h2, h3 { margin: 0 0 10px 0; font-size: 18px; }
+  input, select, button { width: 100%; padding: 10px; margin-bottom: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.6); color: #fff; font-size: 14px; }
+  button { background: var(--accent); border: none; font-weight: bold; cursor: pointer; }
+  button.secondary { background: rgba(255,255,255,0.15); }
+  .row { display: flex; gap: 8px; }
+  .channel-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255,255,255,0.06); border-radius: 10px; margin-bottom: 8px; }
+  .badge { font-size: 11px; background: var(--accent); padding: 2px 8px; border-radius: 20px; margin-left: 6px; }
+  iframe { width: 100%; aspect-ratio: 16/9; border-radius: 12px; border: none; }
+</style>
+</head>
+<body>
+
+<div class="glass">
+  <h2>🎨 Görünüm & Çerçeve Ayarları</h2>
+  <div class="row">
+    <label style="flex:1; font-size:12px;">Ana Arka Plan Seç:
+      <input type="file" id="bgInput" accept="image/*">
+    </label>
+    <label style="flex:1; font-size:12px;">Floating PNG Çerçeve:
+      <input type="file" id="frameInput" accept="image/png">
+    </label>
+  </div>
+  <button class="secondary" onclick="clearImages()">Görselleri Sıfırla</button>
+</div>
+
+<div class="glass" id="playerBox" style="display:none;">
+  <h3>🎬 Video Oynatıcı</h3>
+  <iframe id="ytPlayer" allowfullscreen></iframe>
+  <div class="row" style="margin-top:8px;">
+    <button onclick="launchFloating()">🖼️ Özel PNG Çerçeveli Floating Aç</button>
+    <button class="secondary" onclick="document.getElementById('playerBox').style.display='none'">Kapat</button>
+  </div>
+</div>
+
+<div class="glass">
+  <h3>▶️ Hızlı Video Başlat (Link Yapıştır)</h3>
+  <div class="row">
+    <input type="text" id="videoUrl" placeholder="YouTube video linki yapıştır...">
+    <button style="width:120px;" onclick="playFromInput()">Oynat</button>
+  </div>
+</div>
+
+<div class="glass">
+  <h3>📺 Özel Kanal Listem</h3>
+  <div class="row">
+    <input type="text" id="chName" placeholder="Özel Kanal Adı">
+    <input type="text" id="chCat" placeholder="Kategori (Oyun, Müzik...)">
+  </div>
+  <input type="text" id="chUrl" placeholder="Kanal Linki (https://youtube.com@...)">
+  <button onclick="addChannel()">+ Listeye Ekle</button>
+  <div id="channelList" style="margin-top:12px;"></div>
+</div>
+
+<script>
+let currentVideoId = "";
+let channels = JSON.parse(localStorage.getItem("myChannels") || "[]");
+
+const savedBg = localStorage.getItem("customBg");
+if (savedBg) document.body.style.backgroundImage = `url(${savedBg})`;
+
+document.getElementById("bgInput").addEventListener("change", function(e) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    localStorage.setItem("customBg", reader.result);
+    document.body.style.backgroundImage = `url(${reader.result})`;
+  };
+  if(e.target.files[0]) reader.readAsDataURL(e.target.files[0]);
+});
+
+document.getElementById("frameInput").addEventListener("change", function(e) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    localStorage.setItem("customFramePng", reader.result);
+    alert("Şeffaf PNG çerçeve kaydedildi!");
+  };
+  if(e.target.files[0]) reader.readAsDataURL(e.target.files[0]);
+});
+
+function clearImages() {
+  localStorage.removeItem("customBg");
+  localStorage.removeItem("customFramePng");
+  document.body.style.backgroundImage = "none";
+  alert("Görseller temizlendi.");
+}
+
+function extractVideoId(url) {
+  const reg = /(?:v=|\/shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+  const match = url.match(reg);
+  return match ? match[1] : url.trim();
+}
+
+function playFromInput() {
+  const val = document.getElementById("videoUrl").value;
+  currentVideoId = extractVideoId(val);
+  if (!currentVideoId) return alert("Geçerli bir video linki girin.");
+  document.getElementById("ytPlayer").src = `https://youtube.com{currentVideoId}?autoplay=1`;
+  document.getElementById("playerBox").style.display = "block";
+}
+
+function launchFloating() {
+  if (!currentVideoId) return alert("Önce bir video oynatın.");
+  const framePng = localStorage.getItem("customFramePng") || "";
+  if (window.AndroidBridge) {
+    window.AndroidBridge.openFloating(currentVideoId, framePng);
+  } else {
+    alert("Floating özelliği yalnızca APK olarak kurulduğunda çalışır.");
+  }
+}
+
+function addChannel() {
+  const name = document.getElementById("chName").value.trim();
+  const cat = document.getElementById("chCat").value.trim() || "Genel";
+  const url = document.getElementById("chUrl").value.trim();
+  if (!name || !url) return alert("Kanal adı ve linki gerekli.");
+  channels.push({ name, cat, url });
+  localStorage.setItem("myChannels", JSON.stringify(channels));
+  document.getElementById("chName").value = "";
+  document.getElementById("chUrl").value = "";
+  renderChannels();
+}
+
+function deleteChannel(idx) {
+  channels.splice(idx, 1);
+  localStorage.setItem("myChannels", JSON.stringify(channels));
+  renderChannels();
+}
+
+function editChannel(idx) {
+  const newName = prompt("Yeni kanal adı:", channels[idx].name);
+  if (newName) {
+    channels[idx].name = newName;
+    localStorage.setItem("myChannels", JSON.stringify(channels));
+    renderChannels();
+  }
+}
+
+function renderChannels() {
+  const list = document.getElementById("channelList");
+  list.innerHTML = channels.map((c, i) => `
+    <div class="channel-item">
+      <div>
+        <a href="${c.url}" target="_blank" style="color:#fff; text-decoration:none; font-weight:bold;">${c.name}</a>
+        <span class="badge">${c.cat}</span>
+      </div>
+      <div class="row" style="width:auto;">
+        <button class="secondary" style="width:auto; padding:6px 10px; margin:0;" onclick="editChannel(${i})">✏️</button>
+        <button style="width:auto; padding:6px 10px; margin:0;" onclick="deleteChannel(${i})">🗑️</button>
+      </div>
+    </div>
+  `).join("");
+}
+renderChannels();
+</script>
+</body>
+</html>
