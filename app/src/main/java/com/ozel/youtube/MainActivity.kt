@@ -141,7 +141,7 @@ class MainActivity : AppCompatActivity() {
                             if (!url.isNullOrEmpty()) floatingManager.show(url, frameBase64)
                             else Toast.makeText(this@MainActivity, "Akış alınamadı", Toast.LENGTH_SHORT).show()
                         }
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
                         runOnUiThread { Toast.makeText(this@MainActivity, "Hata: ${e.message}", Toast.LENGTH_SHORT).show() }
                     }
                 }
