@@ -88,3 +88,6 @@ function openChannel(url){const pkg=localStorage.getItem("targetAppPkg")||"";if(
 function editChannel(i){const n=prompt("Yeni kanal adı:",channels[i].name);if(n){channels[i].name=n;localStorage.setItem("myChannels",JSON.stringify(channels));renderChannels()}}
 function deleteChannel(i){channels.splice(i,1);localStorage.setItem("myChannels",JSON.stringify(channels));renderChannels()}
 function renderChannels(){document.getElementById("channelList").innerHTML=channels.map((c,i)=><div class="ic"><div onclick="openChannel('${c.url.replace(/'/g,"\\'")}')" style="cursor:pointer;flex:1;padding:4px 0"><span style="font-weight:bold;text-decoration:underline">${c.name}</span><span class="bg">${c.cat}</span></div><div class="r" style="width:auto"><button class="s mb" onclick="editChannel(${i})">✏️</button><button class="mb" onclick="deleteChannel(${i})">🗑️</button></div></div>).join("")}
+</script>
+</body>
+</html>
