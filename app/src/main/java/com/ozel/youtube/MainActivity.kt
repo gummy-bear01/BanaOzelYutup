@@ -102,9 +102,7 @@ class MainActivity : AppCompatActivity() {
         var u = rawUrl
         u = if (u.contains("fmt=")) u.replace(Regex("fmt=[^&]+"), "fmt=vtt")
         else if (u.contains("?")) "$u&fmt=vtt" else "$u?fmt=vtt"
-        if (translateToTr && !u.contains("tlang=tr")) {
-            u += "&tlang=tr"
-        }
+        if (translateToTr && !u.contains("tlang=tr")) u += "&tlang=tr"
         return u
     }
 
@@ -141,7 +139,8 @@ class MainActivity : AppCompatActivity() {
         fun openFloating(
             videoUrl: String, frameBase64: String, gifBase64: String,
             padL: Float, padT: Float, padR: Float, padB: Float, radius: Float,
-            gifX: Float, gifY: Float, gifSize: Float
+            gifX: Float, gifY: Float, gifSize: Float,
+            subSize: Float, subColor: String, subBold: Boolean, subBgColor: String, subBgAlpha: Int
         ) {
             runOnUiThread {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
@@ -170,7 +169,12 @@ class MainActivity : AppCompatActivity() {
                         runOnUiThread {
                             if (!url.isNullOrEmpty()) {
                                 webView.evaluateJavascript("if(window.saveVideoHistory) window.saveVideoHistory('$videoUrl', '$title', '$thumb');", null)
-                                floatingManager.show(url, finalSubUrl, frameBase64, gifBase64, padL, padT, padR, padB, radius, gifX, gifY, gifSize)
+                                floatingManager.show(
+                                    url, finalSubUrl, frameBase64, gifBase64,
+                                    padL, padT, padR, padB, radius,
+                                    gifX, gifY, gifSize,
+                                    subSize, subColor, subBold, subBgColor, subBgAlpha
+                                )
                             } else {
                                 Toast.makeText(this@MainActivity, "Video akışı alınamadı", Toast.LENGTH_SHORT).show()
                             }
