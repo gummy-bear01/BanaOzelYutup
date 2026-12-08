@@ -15,7 +15,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.Downloader
@@ -99,6 +98,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun toVttUrl(rawUrl: String, translateToTr: Boolean): String {
+        var u = rawUrl
+        u = if (u.contains("fmt=")) u.replace(Regex("fmt=[^&]+"), "fmt=vtt")
+        else if (u.contains("?")) "$u&fmt=vtt" else "$u?fmt=vtt"
+        if (translateToTr && !u.contains("tlang=tr")) {
+            u += "&tlang=tr"
+        }
+        return u
+    }
+
     inner class Bridge {
         @JavascriptInterface
         fun getInstalledApps(): String {
@@ -147,11 +156,11 @@ class MainActivity : AppCompatActivity() {
                         val url = info.videoStreams.filter { !it.isVideoOnly }
                             .maxByOrNull { it.resolution.replace("p", "").toIntOrNull() ?: 0 }?.content ?: info.hlsUrl
 
-                        val trSub = info.subtitles.firstOrNull { it.languageTag.startsWith("tr") && it.format == MediaFormat.VTT }?.content
-                        val anySub = info.subtitles.firstOrNull { it.format == MediaFormat.VTT }?.content
+                        val trSub = info.subtitles.firstOrNull { it.languageTag.startsWith("tr") }?.content
+                        val anySub = info.subtitles.firstOrNull()?.content
                         val finalSubUrl = when {
-                            !trSub.isNullOrEmpty() -> trSub
-                            !anySub.isNullOrEmpty() -> if (anySub.contains("?")) "$anySub&tlang=tr" else "$anySub?tlang=tr"
+                            !trSub.isNullOrEmpty() -> toVttUrl(trSub, false)
+                            !anySub.isNullOrEmpty() -> toVttUrl(anySub, true)
                             else -> ""
                         }
 
