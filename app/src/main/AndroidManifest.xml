@@ -26,6 +26,6 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
-
     </application>
+    android:icon="@drawable/ikon"
 </manifest>
