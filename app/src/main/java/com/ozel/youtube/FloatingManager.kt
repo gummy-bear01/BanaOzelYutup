@@ -46,7 +46,7 @@ class FloatingManager(
         val screenW = dm.widthPixels; val screenH = dm.heightPixels
         val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
 
-        val params = WindowManager.LayoutParams(640, 430, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
+        val params = WindowManager.LayoutParams(660, 440, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START; x = 60; y = 120
         }
 
@@ -72,12 +72,12 @@ class FloatingManager(
 
         val videoWrapper = FrameLayout(context).apply { setBackgroundColor(Color.TRANSPARENT); clipToOutline = true }
         val playerView = PlayerView(context).apply {
-            player = exoPlayer; useController = true; controllerAutoShow = false; controllerShowTimeoutMs = 2000
+            player = exoPlayer; useController = false
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             setBackgroundColor(Color.TRANSPARENT); setShutterBackgroundColor(Color.TRANSPARENT)
             subtitleView?.apply {
                 setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                setStyle(CaptionStyleCompat(Color.WHITE, Color.parseColor("#99000000"), Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null))
+                setStyle(CaptionStyleCompat(Color.WHITE, Color.parseColor("#AA000000"), Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null))
             }
             layoutParams = FrameLayout.LayoutParams(-1, -1)
         }
@@ -98,8 +98,7 @@ class FloatingManager(
         if (gifBase64.contains(",") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
                 val gBytes = Base64.decode(gifBase64.substringAfter(","), Base64.DEFAULT)
-                val source = ImageDecoder.createSource(ByteBuffer.wrap(gBytes))
-                val drawable = ImageDecoder.decodeDrawable(source)
+                val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(gBytes)))
                 gifImgView = ImageView(context).apply {
                     setImageDrawable(drawable); setBackgroundColor(Color.TRANSPARENT); isClickable = false
                 }
@@ -119,36 +118,36 @@ class FloatingManager(
             }
             videoWrapper.invalidateOutline()
             gifImgView?.let { gv ->
-                val sizePx = (minOf(w, h) * (gifSize / 100f)).toInt().coerceAtLeast(30)
+                val sizePx = (minOf(w, h) * (gifSize / 100f)).toInt().coerceAtLeast(36)
                 gv.layoutParams = FrameLayout.LayoutParams(sizePx, sizePx).apply {
-                    leftMargin = ((w - sizePx) * (gifX / 100f)).toInt()
-                    topMargin = ((h - sizePx) * (gifY / 100f)).toInt()
+                    leftMargin = ((w - sizePx) * (gifX / 100f)).toInt().coerceAtLeast(0)
+                    topMargin = ((h - sizePx) * (gifY / 100f)).toInt().coerceAtLeast(0)
                 }
             }
         }
         updateLayout(params.width, params.height)
 
-        fun btn(t: String, bg: String = "#77000000") = TextView(context).apply {
-            text = t; textSize = 12f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor(bg))
-            layoutParams = LinearLayout.LayoutParams(50, 50).apply { setMargins(2, 0, 2, 0) }
+        fun btn(t: String, bg: String = "#88000000") = TextView(context).apply {
+            text = t; textSize = 11f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor(bg))
+            layoutParams = LinearLayout.LayoutParams(46, 46).apply { setMargins(2, 0, 2, 0) }
         }
 
         val topBar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = FrameLayout.LayoutParams(-2, -2).apply { gravity = Gravity.TOP or Gravity.END; setMargins(0, 8, 8, 0) }
+            layoutParams = FrameLayout.LayoutParams(-2, -2).apply { gravity = Gravity.TOP or Gravity.END; setMargins(0, 6, 6, 0) }
         }
-        val ccBtn = btn("CC", if (subsEnabled) "#CCFF0044" else "#77000000").apply {
+        val ccBtn = btn("CC", if (subsEnabled) "#CCFF0044" else "#88000000").apply {
             setOnClickListener {
                 subsEnabled = !subsEnabled
                 exoPlayer?.let { p -> p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subsEnabled).build() }
-                setBackgroundColor(Color.parseColor(if (subsEnabled) "#CCFF0044" else "#77000000"))
+                setBackgroundColor(Color.parseColor(if (subsEnabled) "#CCFF0044" else "#88000000"))
             }
         }
-        val loopBtn = btn("🔁", if (isLooping) "#CCFF0044" else "#77000000").apply {
+        val loopBtn = btn("🔁", if (isLooping) "#CCFF0044" else "#88000000").apply {
             setOnClickListener {
                 isLooping = !isLooping
                 exoPlayer?.repeatMode = if (isLooping) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-                setBackgroundColor(Color.parseColor(if (isLooping) "#CCFF0044" else "#77000000"))
+                setBackgroundColor(Color.parseColor(if (isLooping) "#CCFF0044" else "#88000000"))
             }
         }
         topBar.addView(btn("⏮").apply { setOnClickListener { onPrev() } })
@@ -157,14 +156,33 @@ class FloatingManager(
         topBar.addView(btn("✕").apply { setOnClickListener { remove() } })
         container.addView(topBar)
 
+        val midBar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = FrameLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER }
+        }
+        val playPauseBtn = btn("⏸").apply {
+            setOnClickListener {
+                exoPlayer?.let { p ->
+                    if (p.isPlaying) { p.pause(); text = "▶️" } else { p.play(); text = "⏸" }
+                }
+            }
+        }
+        midBar.addView(btn("-15").apply { setOnClickListener { exoPlayer?.let { it.seekTo((it.currentPosition - 15000).coerceAtLeast(0)) } } })
+        midBar.addView(playPauseBtn)
+        midBar.addView(btn("+15").apply { setOnClickListener { exoPlayer?.let { it.seekTo(it.currentPosition + 15000) } } })
+        container.addView(midBar)
+
         val resizeBtn = TextView(context).apply {
-            text = "◢"; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#77000000"))
-            layoutParams = FrameLayout.LayoutParams(50, 50).apply { gravity = Gravity.BOTTOM or Gravity.END; setMargins(0, 0, 8, 8) }
+            text = "◢"; textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#AA000000"))
+            layoutParams = FrameLayout.LayoutParams(54, 54).apply { gravity = Gravity.BOTTOM or Gravity.END; setMargins(0, 0, 6, 6) }
         }
         container.addView(resizeBtn)
 
-        val hideRun = Runnable { topBar.visibility = View.GONE; resizeBtn.visibility = View.GONE }
-        fun showBtns() { topBar.visibility = View.VISIBLE; resizeBtn.visibility = View.VISIBLE; hideHandler.removeCallbacks(hideRun); hideHandler.postDelayed(hideRun, 3000) }
+        val hideRun = Runnable { topBar.visibility = View.GONE; midBar.visibility = View.GONE; resizeBtn.visibility = View.GONE }
+        fun showBtns() {
+            topBar.visibility = View.VISIBLE; midBar.visibility = View.VISIBLE; resizeBtn.visibility = View.VISIBLE
+            hideHandler.removeCallbacks(hideRun); hideHandler.postDelayed(hideRun, 3500)
+        }
         showBtns()
 
         var sW = 0; var sH = 0; var tX = 0f; var tY = 0f
@@ -173,22 +191,21 @@ class FloatingManager(
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> { sW = params.width; sH = params.height; tX = e.rawX; tY = e.rawY; true }
                 MotionEvent.ACTION_MOVE -> {
-                    params.width = (sW + (e.rawX - tX)).toInt().coerceIn(150, screenW - params.x)
-                    params.height = (sH + (e.rawY - tY)).toInt().coerceIn(140, screenH - params.y)
-                    updateLayout(params.width, params.height); windowManager.updateViewLayout(container, params); true
-                }
-                else -> false
-            }
-        }
-
-        var iX = 0; var iY = 0; var itX = 0f; var itY = 0f
-        container.setOnTouchListener { _, e ->
-            showBtns()
-            when (e.action) {
-                MotionEvent.ACTION_DOWN -> { iX = params.x; iY = params.y; itX = e.rawX; itY = e.rawY; true }
-                MotionEvent.ACTION_MOVE -> {
-                    params.x = (iX + (e.rawX - itX).toInt()).coerceIn(0, (screenW - params.width).coerceAtLeast(0))
-                    params.y = (iY + (e.rawY - itY).toInt()).coerceIn(0, (screenH - params.height).coerceAtLeast(0))
+params.width = (sW + (e.rawX - tX)).toInt().coerceIn(160, screenW - params.x)
+params.height = (sH + (e.rawY - tY)).toInt().coerceIn(140, screenH - params.y)
+updateLayout(params.width, params.height); windowManager.updateViewLayout(container, params); true
+}
+else -> false
+}
+}
+var iX = 0; var iY = 0; var itX = 0f; var itY = 0f
+container.setOnTouchListener { _, e ->
+showBtns()
+when (e.action) {
+MotionEvent.ACTION_DOWN -> { iX = params.x; iY = params.y; itX = e.rawX; itY = e.rawY; true }
+MotionEvent.ACTION_MOVE -> {
+params.x = (iX + (e.rawX - itX).toInt()).coerceIn(0, (screenW - params.width).coerceAtLeast(0))
+params.y = (iY + (e.rawY - itY).toInt()).coerceIn(0, (screenH - params.height).coerceAtLeast(0))
 windowManager.updateViewLayout(container, params); true
 }
 else -> false
@@ -201,4 +218,3 @@ hideHandler.removeCallbacksAndMessages(null); exoPlayer?.release(); exoPlayer = 
 floatingView?.let { windowManager.removeView(it); floatingView = null }
 }
 }
-                    
