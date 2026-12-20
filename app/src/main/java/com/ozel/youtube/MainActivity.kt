@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.webkit.*
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -23,6 +24,7 @@ import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.stream.StreamInfo
+import java.net.URLEncoder
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
@@ -30,7 +32,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var floatingManager: FloatingManager
     private var fileCallback: ValueCallback<Array<Uri>>? = null
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = Executors.newCachedThreadPool()
+    private val httpClient = OkHttpClient()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,14 +65,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun initNewPipe() {
         try {
-            val client = OkHttpClient()
             NewPipe.init(object : Downloader() {
                 override fun execute(req: org.schabi.newpipe.extractor.downloader.Request): Response {
                     val b = Request.Builder().url(req.url())
                         .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
                     req.headers().forEach { (k, v) -> v.forEach { b.addHeader(k, it) } }
                     if (req.dataToSend() != null) b.post(req.dataToSend()!!.toRequestBody(null))
-                    val res = client.newCall(b.build()).execute()
+                    val res = httpClient.newCall(b.build()).execute()
                     return Response(res.code, res.message, res.headers.toMultimap(), res.body?.string() ?: "", res.request.url.toString())
                 }
             })
@@ -101,6 +103,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun extractVideoId(url: String): String {
+        val patterns = listOf(
+            Regex("(?:v=|/)([0-9A-Za-z_-]{11}).*"),
+            Regex("youtu\\.be/([0-9A-Za-z_-]{11})"),
+            Regex("shorts/([0-9A-Za-z_-]{11})")
+        )
+        for (p in patterns) {
+            val m = p.find(url)
+            if (m != null && m.groupValues.size > 1) return m.groupValues[1]
+        }
+        return ""
+    }
+
     private fun toVttUrl(rawUrl: String, translateToTr: Boolean): String {
         var u = rawUrl
         u = if (u.contains("fmt=")) u.replace(Regex("fmt=[^&]+"), "fmt=vtt")
@@ -109,7 +124,85 @@ class MainActivity : AppCompatActivity() {
         return u
     }
 
+    private fun fetchViaInnerTube(videoId: String): Triple<String, String, String>? {
+        val clients = listOf(
+            Triple("ANDROID_VR", "1.56.21", "com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip"),
+            Triple("IOS", "19.29.1", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)")
+        )
+        for ((cName, cVer, ua) in clients) {
+            try {
+                val payload = JSONObject().put("videoId", videoId).put("context", JSONObject().put("client",
+                    JSONObject().put("clientName", cName).put("clientVersion", cVer).put("hl", "tr").put("gl", "TR")
+                )).toString()
+                val req = Request.Builder()
+                    .url("https://youtube.com")
+                    .header("User-Agent", ua)
+                    .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+                val body = httpClient.newCall(req).execute().body?.string() ?: continue
+                val json = JSONObject(body)
+                val sd = json.optJSONObject("streamingData") ?: continue
+                val formats = sd.optJSONArray("formats")
+                var streamUrl = ""
+                if (formats != null && formats.length() > 0) {
+                    streamUrl = formats.getJSONObject(formats.length() - 1).optString("url", "")
+                }
+                if (streamUrl.isEmpty()) streamUrl = sd.optString("hlsManifestUrl", "")
+                if (streamUrl.isEmpty()) continue
+
+                val title = json.optJSONObject("videoDetails")?.optString("title", "YouTube Videosu") ?: "YouTube Videosu"
+                var subUrl = ""
+                val tracks = json.optJSONObject("captions")?.optJSONObject("playerCaptionsTracklistRenderer")?.optJSONArray("captionTracks")
+                if (tracks != null && tracks.length() > 0) {
+                    var trBase = ""
+                    var anyBase = ""
+                    for (i in 0 until tracks.length()) {
+                        val tr = tracks.getJSONObject(i)
+                        val lang = tr.optString("languageCode", "")
+                        val base = tr.optString("baseUrl", "")
+                        if (anyBase.isEmpty() && base.isNotEmpty()) anyBase = base
+                        if (lang.startsWith("tr") && base.isNotEmpty()) trBase = base
+                    }
+                    subUrl = when {
+                        trBase.isNotEmpty() -> toVttUrl(trBase, false)
+                        anyBase.isNotEmpty() -> toVttUrl(anyBase, true)
+                        else -> ""
+                    }
+                }
+                return Triple(streamUrl, subUrl, title)
+            } catch (_: Throwable) {}
+        }
+        return null
+    }
+
     inner class Bridge {
+        @JavascriptInterface
+        fun fetchWeather(city: String) {
+            executor.execute {
+                try {
+                    val q = URLEncoder.encode(city.ifEmpty { "Manisa" }, "UTF-8")
+                    val geoReq = Request.Builder().url("https://open-meteo.com").build()
+                    val geoJson = JSONObject(httpClient.newCall(geoReq).execute().body?.string() ?: "{}")
+                    val resArr = geoJson.optJSONArray("results")
+                    if (resArr == null || resArr.length() == 0) {
+                        runOnUiThread { webView.evaluateJavascript("if(window.onWeatherResult) window.onWeatherResult('Şehir bulunamadı');", null) }
+                        return@execute
+                    }
+                    val loc = resArr.getJSONObject(0)
+                    val lat = loc.getDouble("latitude")
+                    val lon = loc.getDouble("longitude")
+                    val name = loc.optString("name", city)
+                    val wReq = Request.Builder().url("https://open-meteo.com").build()
+                    val wJson = JSONObject(httpClient.newCall(wReq).execute().body?.string() ?: "{}")
+                    val temp = Math.round(wJson.getJSONObject("current_weather").getDouble("temperature"))
+                    val safeText = "$name: ${temp}°C".replace("'", "")
+                    runOnUiThread { webView.evaluateJavascript("if(window.onWeatherResult) window.onWeatherResult('$safeText');", null) }
+                } catch (_: Throwable) {
+                    runOnUiThread { webView.evaluateJavascript("if(window.onWeatherResult) window.onWeatherResult('$city: Bağlantı yok');", null) }
+                }
+            }
+        }
+
         @JavascriptInterface
         fun getInstalledApps(): String {
             val pm = packageManager
@@ -173,38 +266,49 @@ class MainActivity : AppCompatActivity() {
                 }
                 Toast.makeText(this@MainActivity, "Video ve Türkçe altyazı hazırlanıyor...", Toast.LENGTH_SHORT).show()
                 executor.execute {
+                    val vidId = extractVideoId(videoUrl)
+                    var finalUrl = ""
+                    var finalSubUrl = ""
+                    var rawTitle = "YouTube Videosu"
+                    var thumb = if (vidId.isNotEmpty()) "https://ytimg.com" else ""
+
                     try {
                         val info = StreamInfo.getInfo(ServiceList.YouTube, videoUrl)
-                        val url = info.videoStreams.filter { !it.isVideoOnly }
-                            .maxByOrNull { it.resolution.replace("p", "").toIntOrNull() ?: 0 }?.content ?: info.hlsUrl
-
+                        finalUrl = info.videoStreams.filter { !it.isVideoOnly }
+                            .maxByOrNull { it.resolution.replace("p", "").toIntOrNull() ?: 0 }?.content ?: info.hlsUrl ?: ""
                         val trSub = info.subtitles.firstOrNull { it.languageTag.startsWith("tr") }?.content
                         val anySub = info.subtitles.firstOrNull()?.content
-                        val finalSubUrl = when {
+                        finalSubUrl = when {
                             !trSub.isNullOrEmpty() -> toVttUrl(trSub, false)
                             !anySub.isNullOrEmpty() -> toVttUrl(anySub, true)
                             else -> ""
                         }
+                        if (!info.name.isNullOrEmpty()) rawTitle = info.name
+                    } catch (_: Throwable) {}
 
-                        val title = (info.name ?: "YouTube Videosu").replace("'", "\\'")
-                        val thumb = info.thumbnails.maxByOrNull { it.width }?.url ?: ""
-
-                        runOnUiThread {
-                            if (!url.isNullOrEmpty()) {
-                                webView.evaluateJavascript("if(window.saveVideoHistory) window.saveVideoHistory('$videoUrl', '$title', '$thumb');", null)
-                                floatingManager.show(
-                                    url, finalSubUrl, frameBase64, gifBase64,
-                                    padL, padT, padR, padB, radius,
-                                    gifX, gifY, gifSize,
-                                    subSize, subColor, subBold, subBgColor, subBgAlpha,
-                                    multiMode
-                                )
-                            } else {
-                                Toast.makeText(this@MainActivity, "Video akışı alınamadı", Toast.LENGTH_SHORT).show()
-                            }
+                    if (finalUrl.isEmpty() && vidId.isNotEmpty()) {
+                        val fallback = fetchViaInnerTube(vidId)
+                        if (fallback != null) {
+                            finalUrl = fallback.first
+                            finalSubUrl = fallback.second
+                            rawTitle = fallback.third
                         }
-                    } catch (e: Throwable) {
-                        runOnUiThread { Toast.makeText(this@MainActivity, "Hata: ${e.message}", Toast.LENGTH_SHORT).show() }
+                    }
+
+                    val safeTitle = rawTitle.replace("'", "\\'")
+                    runOnUiThread {
+                        if (finalUrl.isNotEmpty()) {
+                            webView.evaluateJavascript("if(window.saveVideoHistory) window.saveVideoHistory('$videoUrl', '$safeTitle', '$thumb');", null)
+                            floatingManager.show(
+                                finalUrl, finalSubUrl, frameBase64, gifBase64,
+                                padL, padT, padR, padB, radius,
+                                gifX, gifY, gifSize,
+                                subSize, subColor, subBold, subBgColor, subBgAlpha,
+                                multiMode
+                            )
+                        } else {
+                            Toast.makeText(this@MainActivity, "Video akışı alınamadı, farklı bir video deneyin", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             }
