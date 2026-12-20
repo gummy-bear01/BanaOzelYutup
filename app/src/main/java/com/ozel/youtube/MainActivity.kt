@@ -1,9 +1,12 @@
 package com.ozel.youtube
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.ViewGroup
@@ -136,11 +139,31 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun openAppFloating(pkg: String) {
+            runOnUiThread {
+                try {
+                    val launchIntent = packageManager.getLaunchIntentForPackage(pkg)?.apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+                    } ?: return@runOnUiThread
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        val opts = ActivityOptions.makeBasic().setLaunchBounds(Rect(100, 140, 760, 920))
+                        startActivity(launchIntent, opts.toBundle())
+                    } else {
+                        startActivity(launchIntent)
+                    }
+                } catch (_: Throwable) {
+                    Toast.makeText(this@MainActivity, "Bu uygulama yüzen pencerede açılamadı", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun openFloating(
             videoUrl: String, frameBase64: String, gifBase64: String,
             padL: Float, padT: Float, padR: Float, padB: Float, radius: Float,
             gifX: Float, gifY: Float, gifSize: Float,
-            subSize: Float, subColor: String, subBold: Boolean, subBgColor: String, subBgAlpha: Int
+            subSize: Float, subColor: String, subBold: Boolean, subBgColor: String, subBgAlpha: Int,
+            multiMode: Boolean
         ) {
             runOnUiThread {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
@@ -173,7 +196,8 @@ class MainActivity : AppCompatActivity() {
                                     url, finalSubUrl, frameBase64, gifBase64,
                                     padL, padT, padR, padB, radius,
                                     gifX, gifY, gifSize,
-                                    subSize, subColor, subBold, subBgColor, subBgAlpha
+                                    subSize, subColor, subBold, subBgColor, subBgAlpha,
+                                    multiMode
                                 )
                             } else {
                                 Toast.makeText(this@MainActivity, "Video akışı alınamadı", Toast.LENGTH_SHORT).show()
@@ -187,5 +211,5 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onDestroy() { floatingManager.remove(); super.onDestroy() }
+    override fun onDestroy() { floatingManager.removeAll(); super.onDestroy() }
 }
