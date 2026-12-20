@@ -9,10 +9,10 @@ android {
 
     defaultConfig {
         applicationId "com.ozel.youtube"
-        minSdk 24
+        minSdk 21
         targetSdk 34
-        versionCode 3
-        versionName "3.0"
+        versionCode 4
+        versionName "4.0-SpaceHey"
         multiDexEnabled true
     }
 
@@ -33,6 +33,7 @@ android {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.0.4'
+    implementation 'androidx.multidex:multidex:2.0.1'
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.google.android.material:material:1.12.0'
