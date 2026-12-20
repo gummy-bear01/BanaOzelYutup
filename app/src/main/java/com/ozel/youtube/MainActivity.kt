@@ -26,6 +26,7 @@ import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.net.URLEncoder
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
@@ -33,7 +34,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var floatingManager: FloatingManager
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val executor = Executors.newCachedThreadPool()
-    private val httpClient = OkHttpClient()
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(12, TimeUnit.SECONDS)
+        .build()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +63,7 @@ class MainActivity : AppCompatActivity() {
             webView.postDelayed({
                 val safe = text.replace("'", "\\'").replace("\n", " ")
                 webView.evaluateJavascript("if(window.onSharedVideo) window.onSharedVideo('$safe');", null)
-            }, 1000)
+            }, 900)
         }
     }
 
@@ -87,8 +91,8 @@ class MainActivity : AppCompatActivity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(w: WebView?, cb: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
                 fileCallback?.onReceiveValue(null); fileCallback = cb
-                val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }
-                startActivityForResult(Intent.createChooser(i, "Görsel Seç"), 1001)
+                val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }
+                startActivityForResult(Intent.createChooser(i, "Dosya Seç"), 1001)
                 return true
             }
         }
@@ -105,7 +109,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun extractVideoId(url: String): String {
         val patterns = listOf(
-            Regex("(?:v=|/)([0-9A-Za-z_-]{11}).*"),
+            Regex("(?:v=|/)([0-9A-Za-z_-]{11})(?:[?&/#]|$)"),
             Regex("youtu\\.be/([0-9A-Za-z_-]{11})"),
             Regex("shorts/([0-9A-Za-z_-]{11})")
         )
@@ -124,16 +128,58 @@ class MainActivity : AppCompatActivity() {
         return u
     }
 
+    private fun fetchViaPiped(videoId: String): Triple<String, String, String>? {
+        val instances = listOf("https://kavin.rocks", "https://adminforge.de", "https://piped.yt")
+        for (host in instances) {
+            try {
+                val req = Request.Builder().url("$host/streams/$videoId").header("User-Agent", "Mozilla/5.0").build()
+                val body = httpClient.newCall(req).execute().body?.string() ?: continue
+                val json = JSONObject(body)
+                var streamUrl = json.optString("hls", "")
+                if (streamUrl.isEmpty()) {
+                    val vs = json.optJSONArray("videoStreams")
+                    if (vs != null) {
+                        for (i in 0 until vs.length()) {
+                            val item = vs.getJSONObject(i)
+                            if (!item.optBoolean("videoOnly", true) && item.optString("url").isNotEmpty()) {
+                                streamUrl = item.optString("url")
+                                break
+                            }
+                        }
+                    }
+                }
+                if (streamUrl.isEmpty()) continue
+                val title = json.optString("title", "YouTube Videosu")
+                var subUrl = ""
+                val subs = json.optJSONArray("subtitles")
+                if (subs != null && subs.length() > 0) {
+                    var anySub = ""
+                    for (i in 0 until subs.length()) {
+                        val s = subs.getJSONObject(i)
+                        val u = s.optString("url", "")
+                        if (anySub.isEmpty() && u.isNotEmpty()) anySub = u
+                        if (s.optString("code", "").startsWith("tr") && u.isNotEmpty()) { subUrl = u; break }
+                    }
+                    if (subUrl.isEmpty()) subUrl = anySub
+                }
+                return Triple(streamUrl, subUrl, title)
+            } catch (_: Throwable) {}
+        }
+        return null
+    }
+
     private fun fetchViaInnerTube(videoId: String): Triple<String, String, String>? {
         val clients = listOf(
-            Triple("ANDROID_VR", "1.56.21", "com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip"),
-            Triple("IOS", "19.29.1", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)")
+            Triple("TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36"),
+            Triple("IOS", "19.45.4", "com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1 like Mac OS X;)"),
+            Triple("ANDROID_TESTSUITE", "1.9", "com.google.android.youtube/1.9 (Linux; U; Android 11) gzip")
         )
         for ((cName, cVer, ua) in clients) {
             try {
-                val payload = JSONObject().put("videoId", videoId).put("context", JSONObject().put("client",
-                    JSONObject().put("clientName", cName).put("clientVersion", cVer).put("hl", "tr").put("gl", "TR")
-                )).toString()
+                val clientObj = JSONObject().put("clientName", cName).put("clientVersion", cVer).put("hl", "tr").put("gl", "TR")
+                val ctx = JSONObject().put("client", clientObj)
+                if (cName.contains("EMBEDDED")) ctx.put("thirdParty", JSONObject().put("embedUrl", "https://youtube.com"))
+                val payload = JSONObject().put("videoId", videoId).put("context", ctx).toString()
                 val req = Request.Builder()
                     .url("https://youtube.com")
                     .header("User-Agent", ua)
@@ -142,26 +188,24 @@ class MainActivity : AppCompatActivity() {
                 val body = httpClient.newCall(req).execute().body?.string() ?: continue
                 val json = JSONObject(body)
                 val sd = json.optJSONObject("streamingData") ?: continue
-                val formats = sd.optJSONArray("formats")
-                var streamUrl = ""
-                if (formats != null && formats.length() > 0) {
-                    streamUrl = formats.getJSONObject(formats.length() - 1).optString("url", "")
+                var streamUrl = sd.optString("hlsManifestUrl", "")
+                if (streamUrl.isEmpty()) {
+                    val formats = sd.optJSONArray("formats")
+                    if (formats != null && formats.length() > 0) {
+                        streamUrl = formats.getJSONObject(formats.length() - 1).optString("url", "")
+                    }
                 }
-                if (streamUrl.isEmpty()) streamUrl = sd.optString("hlsManifestUrl", "")
                 if (streamUrl.isEmpty()) continue
-
                 val title = json.optJSONObject("videoDetails")?.optString("title", "YouTube Videosu") ?: "YouTube Videosu"
                 var subUrl = ""
                 val tracks = json.optJSONObject("captions")?.optJSONObject("playerCaptionsTracklistRenderer")?.optJSONArray("captionTracks")
                 if (tracks != null && tracks.length() > 0) {
-                    var trBase = ""
-                    var anyBase = ""
+                    var trBase = ""; var anyBase = ""
                     for (i in 0 until tracks.length()) {
                         val tr = tracks.getJSONObject(i)
-                        val lang = tr.optString("languageCode", "")
                         val base = tr.optString("baseUrl", "")
                         if (anyBase.isEmpty() && base.isNotEmpty()) anyBase = base
-                        if (lang.startsWith("tr") && base.isNotEmpty()) trBase = base
+                        if (tr.optString("languageCode", "").startsWith("tr") && base.isNotEmpty()) trBase = base
                     }
                     subUrl = when {
                         trBase.isNotEmpty() -> toVttUrl(trBase, false)
@@ -216,22 +260,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun openUrlInApp(url: String, pkg: String) {
-            runOnUiThread {
-                try {
-                    var fixedUrl = url.trim()
-                    if (!fixedUrl.startsWith("http")) fixedUrl = "https://$fixedUrl"
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fixedUrl)).apply {
-                        if (pkg.isNotEmpty()) setPackage(pkg)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    })
-                } catch (_: Throwable) {
-                    Toast.makeText(this@MainActivity, "Seçilen uygulama bu linki açamadı", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-        @JavascriptInterface
         fun openAppFloating(pkg: String) {
             runOnUiThread {
                 try {
@@ -270,29 +298,23 @@ class MainActivity : AppCompatActivity() {
                     var finalUrl = ""
                     var finalSubUrl = ""
                     var rawTitle = "YouTube Videosu"
-                    var thumb = if (vidId.isNotEmpty()) "https://ytimg.com" else ""
+                    val thumb = if (vidId.isNotEmpty()) "https://ytimg.com" else ""
 
-                    try {
-                        val info = StreamInfo.getInfo(ServiceList.YouTube, videoUrl)
-                        finalUrl = info.videoStreams.filter { !it.isVideoOnly }
-                            .maxByOrNull { it.resolution.replace("p", "").toIntOrNull() ?: 0 }?.content ?: info.hlsUrl ?: ""
-                        val trSub = info.subtitles.firstOrNull { it.languageTag.startsWith("tr") }?.content
-                        val anySub = info.subtitles.firstOrNull()?.content
-                        finalSubUrl = when {
-                            !trSub.isNullOrEmpty() -> toVttUrl(trSub, false)
-                            !anySub.isNullOrEmpty() -> toVttUrl(anySub, true)
-                            else -> ""
-                        }
-                        if (!info.name.isNullOrEmpty()) rawTitle = info.name
-                    } catch (_: Throwable) {}
-
+                    if (vidId.isNotEmpty()) {
+                        val res1 = fetchViaInnerTube(vidId)
+                        if (res1 != null) { finalUrl = res1.first; finalSubUrl = res1.second; rawTitle = res1.third }
+                    }
                     if (finalUrl.isEmpty() && vidId.isNotEmpty()) {
-                        val fallback = fetchViaInnerTube(vidId)
-                        if (fallback != null) {
-                            finalUrl = fallback.first
-                            finalSubUrl = fallback.second
-                            rawTitle = fallback.third
-                        }
+                        val res2 = fetchViaPiped(vidId)
+                        if (res2 != null) { finalUrl = res2.first; finalSubUrl = res2.second; rawTitle = res2.third }
+                    }
+                    if (finalUrl.isEmpty()) {
+                        try {
+                            val info = StreamInfo.getInfo(ServiceList.YouTube, videoUrl)
+                            finalUrl = info.videoStreams.filter { !it.isVideoOnly }
+                                .maxByOrNull { it.resolution.replace("p", "").toIntOrNull() ?: 0 }?.content ?: info.hlsUrl ?: ""
+                            if (!info.name.isNullOrEmpty()) rawTitle = info.name
+                        } catch (_: Throwable) {}
                     }
 
                     val safeTitle = rawTitle.replace("'", "\\'")
