@@ -35,8 +35,8 @@ class MainActivity : AppCompatActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val executor = Executors.newCachedThreadPool()
     private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -128,6 +128,61 @@ class MainActivity : AppCompatActivity() {
         return u
     }
 
+    private fun fetchViaInnerTube(videoId: String): Triple<String, String, String>? {
+        val clients = listOf(
+            Triple("ANDROID_VR", "1.60.19", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip"),
+            Triple("IOS", "19.45.4", "com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1 like Mac OS X;)"),
+            Triple("TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36")
+        )
+        val playerEndpoint = "https://youtube.com"
+        for ((cName, cVer, ua) in clients) {
+            try {
+                val clientObj = JSONObject().put("clientName", cName).put("clientVersion", cVer).put("hl", "tr").put("gl", "TR")
+                val ctx = JSONObject().put("client", clientObj)
+                if (cName.contains("EMBEDDED")) {
+                    ctx.put("thirdParty", JSONObject().put("embedUrl", "https://youtube.com"))
+                }
+                val payload = JSONObject().put("videoId", videoId).put("context", ctx).toString()
+                val req = Request.Builder()
+                    .url(playerEndpoint)
+                    .header("User-Agent", ua)
+                    .header("Content-Type", "application/json")
+                    .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+                val body = httpClient.newCall(req).execute().body?.string() ?: continue
+                val json = JSONObject(body)
+                val sd = json.optJSONObject("streamingData") ?: continue
+                var streamUrl = ""
+                val formats = sd.optJSONArray("formats")
+                if (formats != null && formats.length() > 0) {
+                    streamUrl = formats.getJSONObject(formats.length() - 1).optString("url", "")
+                }
+                if (streamUrl.isEmpty()) streamUrl = sd.optString("hlsManifestUrl", "")
+                if (streamUrl.isEmpty()) continue
+
+                val title = json.optJSONObject("videoDetails")?.optString("title", "YouTube Videosu") ?: "YouTube Videosu"
+                var subUrl = ""
+                val tracks = json.optJSONObject("captions")?.optJSONObject("playerCaptionsTracklistRenderer")?.optJSONArray("captionTracks")
+                if (tracks != null && tracks.length() > 0) {
+                    var trBase = ""; var anyBase = ""
+                    for (i in 0 until tracks.length()) {
+                        val tr = tracks.getJSONObject(i)
+                        val base = tr.optString("baseUrl", "")
+                        if (anyBase.isEmpty() && base.isNotEmpty()) anyBase = base
+                        if (tr.optString("languageCode", "").startsWith("tr") && base.isNotEmpty()) trBase = base
+                    }
+                    subUrl = when {
+                        trBase.isNotEmpty() -> toVttUrl(trBase, false)
+                        anyBase.isNotEmpty() -> toVttUrl(anyBase, true)
+                        else -> ""
+                    }
+                }
+                return Triple(streamUrl, subUrl, title)
+            } catch (_: Throwable) {}
+        }
+        return null
+    }
+
     private fun fetchViaPiped(videoId: String): Triple<String, String, String>? {
         val instances = listOf("https://kavin.rocks", "https://adminforge.de", "https://piped.yt")
         for (host in instances) {
@@ -168,65 +223,14 @@ class MainActivity : AppCompatActivity() {
         return null
     }
 
-    private fun fetchViaInnerTube(videoId: String): Triple<String, String, String>? {
-        val clients = listOf(
-            Triple("TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36"),
-            Triple("IOS", "19.45.4", "com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1 like Mac OS X;)"),
-            Triple("ANDROID_TESTSUITE", "1.9", "com.google.android.youtube/1.9 (Linux; U; Android 11) gzip")
-        )
-        for ((cName, cVer, ua) in clients) {
-            try {
-                val clientObj = JSONObject().put("clientName", cName).put("clientVersion", cVer).put("hl", "tr").put("gl", "TR")
-                val ctx = JSONObject().put("client", clientObj)
-                if (cName.contains("EMBEDDED")) ctx.put("thirdParty", JSONObject().put("embedUrl", "https://youtube.com"))
-                val payload = JSONObject().put("videoId", videoId).put("context", ctx).toString()
-                val req = Request.Builder()
-                    .url("https://youtube.com")
-                    .header("User-Agent", ua)
-                    .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
-                    .build()
-                val body = httpClient.newCall(req).execute().body?.string() ?: continue
-                val json = JSONObject(body)
-                val sd = json.optJSONObject("streamingData") ?: continue
-                var streamUrl = sd.optString("hlsManifestUrl", "")
-                if (streamUrl.isEmpty()) {
-                    val formats = sd.optJSONArray("formats")
-                    if (formats != null && formats.length() > 0) {
-                        streamUrl = formats.getJSONObject(formats.length() - 1).optString("url", "")
-                    }
-                }
-                if (streamUrl.isEmpty()) continue
-                val title = json.optJSONObject("videoDetails")?.optString("title", "YouTube Videosu") ?: "YouTube Videosu"
-                var subUrl = ""
-                val tracks = json.optJSONObject("captions")?.optJSONObject("playerCaptionsTracklistRenderer")?.optJSONArray("captionTracks")
-                if (tracks != null && tracks.length() > 0) {
-                    var trBase = ""; var anyBase = ""
-                    for (i in 0 until tracks.length()) {
-                        val tr = tracks.getJSONObject(i)
-                        val base = tr.optString("baseUrl", "")
-                        if (anyBase.isEmpty() && base.isNotEmpty()) anyBase = base
-                        if (tr.optString("languageCode", "").startsWith("tr") && base.isNotEmpty()) trBase = base
-                    }
-                    subUrl = when {
-                        trBase.isNotEmpty() -> toVttUrl(trBase, false)
-                        anyBase.isNotEmpty() -> toVttUrl(anyBase, true)
-                        else -> ""
-                    }
-                }
-                return Triple(streamUrl, subUrl, title)
-            } catch (_: Throwable) {}
-        }
-        return null
-    }
-
     inner class Bridge {
         @JavascriptInterface
         fun fetchWeather(city: String) {
             executor.execute {
                 try {
                     val q = URLEncoder.encode(city.ifEmpty { "Manisa" }, "UTF-8")
-                    val geoReq = Request.Builder().url("https://open-meteo.com").build()
-                    val geoJson = JSONObject(httpClient.newCall(geoReq).execute().body?.string() ?: "{}")
+                    val geoUrl = "https://open-meteo.com"
+                    val geoJson = JSONObject(httpClient.newCall(Request.Builder().url(geoUrl).build()).execute().body?.string() ?: "{}")
                     val resArr = geoJson.optJSONArray("results")
                     if (resArr == null || resArr.length() == 0) {
                         runOnUiThread { webView.evaluateJavascript("if(window.onWeatherResult) window.onWeatherResult('Şehir bulunamadı');", null) }
@@ -236,8 +240,8 @@ class MainActivity : AppCompatActivity() {
                     val lat = loc.getDouble("latitude")
                     val lon = loc.getDouble("longitude")
                     val name = loc.optString("name", city)
-                    val wReq = Request.Builder().url("https://open-meteo.com").build()
-                    val wJson = JSONObject(httpClient.newCall(wReq).execute().body?.string() ?: "{}")
+                    val wUrl = "https://open-meteo.com"
+                    val wJson = JSONObject(httpClient.newCall(Request.Builder().url(wUrl).build()).execute().body?.string() ?: "{}")
                     val temp = Math.round(wJson.getJSONObject("current_weather").getDouble("temperature"))
                     val safeText = "$name: ${temp}°C".replace("'", "")
                     runOnUiThread { webView.evaluateJavascript("if(window.onWeatherResult) window.onWeatherResult('$safeText');", null) }
