@@ -3,154 +3,190 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BanaÖzelYouTube - SpaceHey Edition</title>
+<title>SpaceHey :: BanaÖzelYouTube</title>
 <style>
-:root{--a:0.65;--hdr:#1D4ED8;--acc:#3B82F6;--bg:#0b1021}
-*{box-sizing:border-box;font-family:Verdana,Tahoma,system-ui,sans-serif}
-body{margin:0;background:var(--bg) center/cover fixed no-repeat;color:#fff;min-height:100vh;padding:10px}
-.win{background:rgba(15,20,38,var(--a));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2px solid var(--hdr);border-radius:6px;margin-bottom:12px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.5)}
-.wh{background:var(--hdr);color:#fff;padding:6px 10px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;letter-spacing:.3px}
-.wb{padding:10px;text-shadow:0 1px 2px rgba(0,0,0,.85)}
-.nav{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
-.nb{flex:1;min-width:75px;padding:7px 4px;background:var(--hdr);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:4px;font-size:11px;font-weight:700;cursor:pointer;text-align:center}
-.nb.on{background:#fff;color:var(--hdr)}
-input,select,button{width:100%;padding:8px;margin-bottom:7px;border-radius:4px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.55);color:#fff;font-size:12px}
-input[type=color]{padding:2px;height:34px}
-button{background:var(--hdr);border:1px solid rgba(255,255,255,.35);font-weight:700;cursor:pointer}
-button.s{background:rgba(255,255,255,.16)}
-.r{display:flex;gap:6px;align-items:center}
-.dash{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.wbox{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:8px;text-align:center}
-.clk{font-size:20px;font-weight:700;color:#93C5FD;font-family:monospace}
-.vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.vcard{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
-.vcard.act{border:2px solid #FACC15}
-.vth{width:100%;aspect-ratio:16/10;object-fit:cover;background:#111;cursor:pointer;display:block}
-.vt{font-size:10px;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.vact{display:flex;border-top:1px solid rgba(255,255,255,.15)}
-.vact button{margin:0;padding:3px 0;font-size:10px;border:none;border-radius:0;background:transparent}
-.sr{display:flex;justify-content:space-between;font-size:11px;margin-top:3px}
-input[type=range]{padding:0;margin:3px 0 7px}
-.pc{display:inline-flex;align-items:center;gap:5px;background:var(--hdr);padding:5px 9px;border-radius:4px;font-size:11px;margin:4px 4px 0 0;cursor:pointer;border:1px solid rgba(255,255,255,.3)}
-.ic{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);border-radius:4px;margin-bottom:6px}
-.mb{width:auto;padding:4px 7px;margin:0;font-size:11px}
-#previewStage{position:relative;width:100%;max-width:340px;height:210px;margin:6px auto 10px;background:repeating-conic-gradient(#222 0% 25%,#333 0% 50%) 50%/16px 16px;border-radius:6px;overflow:hidden;border:1px dashed rgba(255,255,255,.45)}
-#prevVideo{position:absolute;background:linear-gradient(135deg,#1e3a8a,#6d28d9);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;overflow:hidden}
-#prevSub{padding:3px 8px;border-radius:4px;text-align:center;max-width:92%;line-height:1.25}
+:root{--nav:#1D4ED8;--bar:#FF9933;--barTxt:#000;--cardBg:rgba(255,255,255,0.88);--txt:#111;--link:#1D4ED8;--bdr:#60A5FA}
+body.dark{--cardBg:rgba(17,22,40,0.84);--txt:#f3f4f6;--link:#93C5FD;--bdr:#3B82F6}
+*{box-sizing:border-box;font-family:Verdana,Tahoma,sans-serif}
+body{margin:0;background:#E5E7EB center/cover fixed no-repeat;color:var(--txt);min-height:100vh;padding:8px;font-size:12px}
+.topNav{background:var(--nav);color:#fff;padding:7px 10px;border:1px solid #000;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.topNav b{font-size:14px;letter-spacing:-.5px}
+.thBtns button{width:auto;padding:3px 7px;margin:0 0 0 3px;font-size:10px;border:1px solid #fff;background:rgba(0,0,0,.25);color:#fff;cursor:pointer}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:8px;align-items:start}
+@media(max-width:600px){.layout{grid-template-columns:1fr}}
+.box{background:var(--cardBg);backdrop-filter:blur(6px);border:1px solid var(--bdr);margin-bottom:8px;box-shadow:2px 2px 0 rgba(0,0,0,.15)}
+.bh{background:var(--bar);color:var(--barTxt);font-weight:700;padding:4px 8px;font-size:11px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bdr)}
+.bh.blue{background:var(--nav);color:#fff}
+.bb{padding:8px}
+.pfRow{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.pfPic{width:74px;height:74px;object-fit:cover;border:2px solid var(--nav);background:#cbd5e1;cursor:pointer;flex-shrink:0}
+.online{color:#16A34A;font-weight:700;font-size:10px;margin-top:3px}
+.cGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+.cBtn{background:linear-gradient(#fff,#e2e8f0);color:#1e3a8a;border:1px solid #94a3b8;padding:5px 4px;font-size:10px;font-weight:700;text-align:left;cursor:pointer;border-radius:2px;margin:0}
+.cBtn.act{background:var(--nav);color:#fff;border-color:#000}
+input,select,button{width:100%;padding:6px;margin-bottom:6px;border:1px solid #94a3b8;background:rgba(255,255,255,.92);color:#111;font-size:11px;border-radius:2px}
+body.dark input,body.dark select{background:rgba(15,23,42,.9);color:#fff;border-color:#475569}
+button.pri{background:var(--nav);color:#fff;border:1px solid #000;font-weight:700;cursor:pointer}
+button.sec{background:#e2e8f0;color:#111;border:1px solid #94a3b8;font-weight:700;cursor:pointer}
+.r{display:flex;gap:5px;align-items:center}
+.mb{width:auto;padding:4px 7px;margin:0;font-size:10px}
+.vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.vcard{border:1px solid #94a3b8;background:rgba(0,0,0,.06);display:flex;flex-direction:column}
+.vcard.act{border:2px solid #EF4444}
+.vth{width:100%;aspect-ratio:16/10;object-fit:cover;background:#1e293b;cursor:pointer;display:block}
+.vt{font-size:10px;padding:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-weight:700;color:var(--link)}
+.vact{display:flex;border-top:1px solid #94a3b8;background:rgba(255,255,255,.5)}
+.vact button{margin:0;padding:2px 0;font-size:10px;border:none;background:transparent;color:#111;cursor:pointer}
+.sr{display:flex;justify-content:space-between;font-size:11px;margin-top:2px}
+input[type=range]{padding:0;margin:2px 0 6px}
+input[type=color]{padding:1px;height:28px}
+.pc{display:inline-flex;align-items:center;gap:4px;background:var(--bar);color:var(--barTxt);padding:3px 7px;font-size:10px;font-weight:700;margin:3px 3px 0 0;cursor:pointer;border:1px solid #000}
+#previewStage{position:relative;width:100%;max-width:340px;height:200px;margin:6px auto 8px;background:repeating-conic-gradient(#cbd5e1 0% 25%,#94a3b8 0% 50%) 50%/14px 14px;border:2px solid var(--nav);overflow:hidden}
+#prevVideo{position:absolute;background:linear-gradient(135deg,#1d4ed8,#db2777);display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;overflow:hidden}
+#prevSub{padding:2px 6px;border-radius:3px;text-align:center;max-width:92%;line-height:1.2}
 #prevFrame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;display:none}
 #prevGif{position:absolute;pointer-events:none;display:none}
-.sec{display:none}.sec.on{display:block}
+.pane{display:none}.pane.on{display:block}
 </style>
 </head>
 <body>
 
-<div class="win">
-  <div class="wh"><span>★ BanaÖzelYouTube :: Y2K SpaceHey Dashboard</span><span id="themeBadge">Mavi</span></div>
-  <div class="wb">
-    <div class="dash">
-      <div class="wbox">
-        <div class="clk" id="liveClock">00:00:00</div>
-        <div id="liveDate" style="font-size:11px;opacity:.85;margin-top:2px">Tarih yükleniyor...</div>
+<div class="topNav">
+  <div><b>★ SpaceHey</b> <span style="font-size:11px">| BanaÖzelYouTube</span></div>
+  <div class="thBtns">
+    <button onclick="applyTheme('classic')">💙 Klasik</button>
+    <button onclick="applyTheme('pink')">💖 Y2K Pembe</button>
+    <button onclick="applyTheme('dark')">🌙 Gece</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div>
+    <div class="box">
+      <div class="bh blue"><span id="profName">Mi nomi's Space</span><span style="cursor:pointer" onclick="editProfileName()">✏️</span></div>
+      <div class="bb">
+        <div class="pfRow">
+          <img id="pfImg" class="pfPic" src="data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='80' height='80'><rect width='80' height='80' fill='%2393c5fd'/><text x='50%' y='55%' font-size='34' text-anchor='middle'>🐱</text></svg>" onclick="document.getElementById('pfInput').click()">
+          <div>
+            <div style="font-weight:700" id="profMood">"Müzik & Video Keyfi 🎧"</div>
+            <div style="font-size:10px;margin-top:2px" id="liveDate">--</div>
+            <div style="font-size:13px;font-weight:700;font-family:monospace;color:var(--link)" id="liveClock">00:00:00</div>
+            <div class="online">● ONLINE NOW!</div>
+          </div>
+        </div>
+        <input type="file" id="pfInput" accept="image/*" style="display:none">
+        <div style="font-size:10px;opacity:.8">Fotoğrafa tıklayıp profil resmini değiştir</div>
       </div>
-      <div class="wbox">
-        <div id="weatherInfo" style="font-size:13px;font-weight:700">🌤️ Manisa: --°C</div>
-        <div class="r" style="margin-top:4px"><input type="text" id="cityInput" placeholder="Şehir (Manisa)" style="margin:0;padding:4px;font-size:11px"><button class="mb" onclick="fetchWeather()">Bul</button></div>
+    </div>
+
+    <div class="box">
+      <div class="bh"><span>Contacting & Studio Menü</span></div>
+      <div class="bb">
+        <div class="cGrid">
+          <button class="cBtn act" id="btnHome" onclick="openPane('Home')">📺 Ana Vitrin</button>
+          <button class="cBtn" id="btnStudio" onclick="openPane('Studio')">🎨 Çerçeve/GIF</button>
+          <button class="cBtn" id="btnApps" onclick="openPane('Apps')">🪟 Uygulamalar</button>
+          <button class="cBtn" id="btnHelp" onclick="openPane('Help')">❓ Rehber</button>
+        </div>
       </div>
     </div>
-    <div class="wbox" style="margin-top:8px;text-align:left">
-      <div style="font-size:11px;font-weight:700;margin-bottom:4px">📅 Özel Gün & Durum Notum: <span id="specialCountdown" style="color:#FACC15"></span></div>
-      <div class="r"><input type="text" id="specialTitle" placeholder="Özel gün adı (Doğum günü, Tatil...)" style="margin:0;padding:5px;font-size:11px"><input type="date" id="specialDate" style="margin:0;padding:4px;font-size:11px;width:130px"><button class="mb" onclick="saveSpecialDay()">Kaydet</button></div>
-    </div>
-  </div>
-</div>
 
-<div class="nav">
-  <button class="nb on" id="tabBtnHome" onclick="showTab('Home')">🏠 Ana Vitrin</button>
-  <button class="nb" id="tabBtnStudio" onclick="showTab('Studio')">🎨 Çerçeve & GIF</button>
-  <button class="nb" id="tabBtnApps" onclick="showTab('Apps')">📱 Uygulamalar</button>
-  <button class="nb" id="tabBtnHelp" onclick="showTab('Help')">❓ Rehber</button>
-</div>
-
-<div id="secHome" class="sec on">
-  <div class="win">
-    <div class="wh"><span>▶️ Hızlı Video & Çoklu Floating</span><label style="font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="multiWinChk" style="width:auto;margin:0"> Çoklu Pencere</label></div>
-    <div class="wb">
-      <div class="r"><input type="text" id="videoUrl" placeholder="YouTube linki yapıştır veya Paylaş'tan gönder..." style="margin:0"><button style="width:110px;margin:0" onclick="startFloating()">Floating Aç</button></div>
-    </div>
-  </div>
-
-  <div class="win">
-    <div class="wh"><span>🎬 Kaydedilen Videolar (4'lü Galeri)</span><span><button class="mb" onclick="playPrevVideo()">⏮</button> <button class="mb" onclick="playNextVideo()">⏭</button></span></div>
-    <div class="wb"><div id="videoHistoryList" class="vgrid"></div></div>
-  </div>
-
-  <div class="win">
-    <div class="wh"><span>📺 Özel Kanal Listem</span></div>
-    <div class="wb">
-      <div class="r"><input type="text" id="chName" placeholder="Kanal Adı"><input type="text" id="chCat" placeholder="Kategori"></div>
-      <div class="r"><input type="text" id="chUrl" placeholder="https://youtube.com@..." style="margin:0"><button style="width:100px;margin:0" onclick="addChannel()">+ Ekle</button></div>
-      <div id="channelList" style="margin-top:8px"></div>
-    </div>
-  </div>
-</div>
-
-<div id="secStudio" class="sec">
-  <div class="win">
-    <div class="wh"><span>👁️ Canlı Çerçeve, GIF & Altyazı Stüdyosu</span></div>
-    <div class="wb">
-      <div class="r" style="margin-bottom:6px">
-        <button class="s mb" style="flex:1" onclick="setTheme('#1D4ED8','Mavi')">💙 SpaceHey Mavi</button>
-        <button class="s mb" style="flex:1" onclick="setTheme('#DB2777','Pembe')">💖 Y2K Pembe</button>
-        <button class="s mb" style="flex:1" onclick="setTheme('#7C3AED','Mor')">💜 Retro Mor</button>
+    <div class="box">
+      <div class="bh"><span>🌤️ Canlı Hava Durumu</span></div>
+      <div class="bb">
+        <div id="weatherInfo" style="font-weight:700;margin-bottom:5px">Manisa: Yükleniyor...</div>
+        <div class="r"><input type="text" id="cityInput" placeholder="Şehir (Manisa)" style="margin:0"><button class="pri mb" onclick="requestWeather()">Bul</button></div>
       </div>
-      <div class="r">
-        <label style="flex:1;font-size:10px">Arka Plan:<input type="file" id="bgInput" accept="image/*"></label>
-        <label style="flex:1;font-size:10px">PNG Çerçeve:<input type="file" id="frameInput" accept="image/png"></label>
-        <label style="flex:1;font-size:10px">Hareketli GIF:<input type="file" id="gifInput" accept="image/gif"></label>
+    </div>
+
+    <div class="box">
+      <div class="bh"><span>📅 Özel Gün & Geri Sayım</span></div>
+      <div class="bb">
+        <div id="specialCountdown" style="font-weight:700;color:#DC2626;margin-bottom:5px">Henüz tarih seçilmedi</div>
+        <input type="text" id="specialTitle" placeholder="Özel gün adı (Doğum günü...)">
+        <div class="r"><input type="date" id="specialDate" style="margin:0"><button class="pri mb" onclick="saveSpecialDay()">Kaydet</button></div>
       </div>
-      <div class="r"><button class="s mb" style="flex:1" onclick="clearGif()">GIF Kaldır</button><button class="s mb" style="flex:1" onclick="clearFrame()">Çerçeve Kaldır</button></div>
-      <div class="sr"><span>Kutu Şeffaflığı</span><span id="alphaVal">%65</span></div><input type="range" id="alphaSlider" min="15" max="95" value="65" oninput="updateAlpha(this.value)">
-
-      <div id="previewStage"><div id="prevVideo"><span id="prevSub">Örnek Türkçe Altyazı</span></div><img id="prevFrame"><img id="prevGif"></div>
-
-      <div class="sr"><span>Sol Taşma (%)</span><span id="vL">0%</span></div><input type="range" id="pL" min="0" max="40" value="0" oninput="syncSliders()">
-      <div class="sr"><span>Sağ Taşma (%)</span><span id="vR">0%</span></div><input type="range" id="pR" min="0" max="40" value="0" oninput="syncSliders()">
-      <div class="sr"><span>Üst Taşma (%)</span><span id="vT">0%</span></div><input type="range" id="pT" min="0" max="40" value="0" oninput="syncSliders()">
-      <div class="sr"><span>Alt Taşma (%)</span><span id="vB">0%</span></div><input type="range" id="pB" min="0" max="40" value="0" oninput="syncSliders()">
-      <div class="sr"><span>Köşe Yuvarlaklığı (100% = Daire)</span><span id="vRad">0%</span></div><input type="range" id="pRad" min="0" max="100" value="0" oninput="syncSliders()">
-
-      <div class="sr"><span>🧸 GIF Yatay (Sol-Sağ)</span><span id="vGX">0%</span></div><input type="range" id="gX" min="0" max="100" value="0" oninput="syncSliders()">
-      <div class="sr"><span>🧸 GIF Dikey (Üst-Alt)</span><span id="vGY">0%</span></div><input type="range" id="gY" min="0" max="100" value="0" oninput="syncSliders()">
-      <div class="sr"><span>🧸 GIF Boyutu (%)</span><span id="vGS">45%</span></div><input type="range" id="gS" min="10" max="150" value="45" oninput="syncSliders()">
-
-      <div class="sr"><span>💬 Altyazı Boyutu</span><span id="vSS">14</span></div><input type="range" id="sSize" min="9" max="28" value="14" oninput="syncSliders()">
-      <div class="sr"><span>💬 Altyazı Kutu Şeffaflığı</span><span id="vSA">%65</span></div><input type="range" id="sBgAlpha" min="0" max="100" value="65" oninput="syncSliders()">
-      <div class="r"><label style="flex:1;font-size:10px">Yazı Rengi:<input type="color" id="sColor" value="#ffffff" oninput="syncSliders()"></label><label style="flex:1;font-size:10px">Kutu Rengi:<input type="color" id="sBgColor" value="#000000" oninput="syncSliders()"></label><label style="flex:1;font-size:10px">Kalınlık:<select id="sBold" onchange="syncSliders()"><option value="1">Kalın</option><option value="0">Normal</option></select></label></div>
-      <div class="r"><input type="text" id="presetName" placeholder="Tasarım adı..." style="margin:0"><button style="width:100px;margin:0" onclick="savePreset()">💾 Kaydet</button></div>
-      <div id="presetList" style="margin-top:6px"></div>
     </div>
   </div>
-</div>
 
-<div id="secApps" class="sec">
-  <div class="win">
-    <div class="wh"><span>📱 Uygulama Seçici & Floating Başlatıcı</span></div>
-    <div class="wb">
-      <select id="appSelect" onchange="saveApp()"><option value="">Uygulamalar yükleniyor...</option></select>
-      <button onclick="launchSelectedFloating()">🪟 Seçili Uygulamayı Yüzen Pencere Aç</button>
+  <div>
+    <div class="box">
+      <div class="bb" style="padding:5px 8px;background:rgba(255,153,51,.18)">
+        <marquee scrollamount="4" style="font-weight:700;font-size:11px">★ Hoş geldin! YouTube'dan video paylaş veya link yapıştır; PNG çerçeven, hareketli GIF'in ve bağımsız ses ayarınla yüzen pencerede izle! ★</marquee>
+      </div>
     </div>
-  </div>
-</div>
 
-<div id="secHelp" class="sec">
-  <div class="win">
-    <div class="wh"><span>👋 Hoş Geldin! Nasıl Kullanılır?</span></div>
-    <div class="wb" style="font-size:12px;line-height:1.6">
-      Adım 1- Lütfen önce Uygulamalar sekmesinden bir video oynatıcı veya video izleme uygulaması seç.<br>
-      Adım 2- Seçtiğin uygulamaya git, bir videoya tıkla, paylaş sekmesinden bu uygulamayı seç.<br>
-      Adım 3- Ekran üstünde görüntüleme iznini aktif et.<br>
-      Adım 4- Çerçeve & GIF sekmesinden videon için şeffaf PNG çerçeve ve hareketli GIF seç.<br>
-      İşte bu kadar, keyifli seyirler dost 🙃
+    <div id="paneHome" class="pane on">
+      <div class="box">
+        <div class="bh"><span>▶️ Hızlı Video Başlatıcı</span><label style="font-size:10px;display:flex;align-items:center;gap:3px;cursor:pointer"><input type="checkbox" id="multiWinChk" style="width:auto;margin:0"> Çoklu Pencere</label></div>
+        <div class="bb">
+          <div class="r"><input type="text" id="videoUrl" placeholder="YouTube linki yapıştır veya Paylaş'tan gönder..." style="margin:0"><button class="pri mb" style="padding:6px 12px" onclick="startFloating()">Floating Aç</button></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="bh"><span>🎬 Video Galerim (4'lü Vitrin)</span><span><button class="sec mb" onclick="playPrevVideo()">⏮</button> <button class="sec mb" onclick="playNextVideo()">⏭</button></span></div>
+        <div class="bb"><div id="videoHistoryList" class="vgrid"></div></div>
+      </div>
+    </div>
+
+    <div id="paneStudio" class="pane">
+      <div class="box">
+        <div class="bh"><span>🎨 Canlı Çerçeve, GIF & Altyazı Stüdyosu</span></div>
+        <div class="bb">
+          <div class="r">
+            <label style="flex:1;font-size:10px">Sayfa Arka Planı:<input type="file" id="bgInput" accept="image/*"></label>
+            <label style="flex:1;font-size:10px">PNG Çerçeve:<input type="file" id="frameInput" accept="image/png"></label>
+            <label style="flex:1;font-size:10px">Hareketli GIF:<input type="file" id="gifInput" accept="image/gif"></label>
+          </div>
+          <div class="r" style="margin-bottom:6px">
+            <button class="sec mb" style="flex:1" onclick="clearBg()">Arka Plan Sıfırla</button>
+            <button class="sec mb" style="flex:1" onclick="clearFrame()">Çerçeve Kaldır</button>
+            <button class="sec mb" style="flex:1" onclick="clearGif()">GIF Kaldır</button>
+          </div>
+
+          <div id="previewStage"><div id="prevVideo"><span id="prevSub">Örnek Türkçe Altyazı</span></div><img id="prevFrame"><img id="prevGif"></div>
+
+          <div class="sr"><span>Sol Taşma (%)</span><span id="vL">0%</span></div><input type="range" id="pL" min="0" max="40" value="0" oninput="syncSliders()">
+          <div class="sr"><span>Sağ Taşma (%)</span><span id="vR">0%</span></div><input type="range" id="pR" min="0" max="40" value="0" oninput="syncSliders()">
+          <div class="sr"><span>Üst Taşma (%)</span><span id="vT">0%</span></div><input type="range" id="pT" min="0" max="40" value="0" oninput="syncSliders()">
+          <div class="sr"><span>Alt Taşma (%)</span><span id="vB">0%</span></div><input type="range" id="pB" min="0" max="40" value="0" oninput="syncSliders()">
+          <div class="sr"><span>Köşe Yuvarlaklığı (100% = Daire)</span><span id="vRad">0%</span></div><input type="range" id="pRad" min="0" max="100" value="0" oninput="syncSliders()">
+
+          <div class="sr"><span>🧸 GIF Yatay (Sol-Sağ)</span><span id="vGX">0%</span></div><input type="range" id="gX" min="0" max="100" value="0" oninput="syncSliders()">
+          <div class="sr"><span>🧸 GIF Dikey (Üst-Alt)</span><span id="vGY">0%</span></div><input type="range" id="gY" min="0" max="100" value="0" oninput="syncSliders()">
+          <div class="sr"><span>🧸 GIF Boyutu (%)</span><span id="vGS">45%</span></div><input type="range" id="gS" min="10" max="150" value="45" oninput="syncSliders()">
+
+          <div class="sr"><span>💬 Altyazı Boyutu</span><span id="vSS">14</span></div><input type="range" id="sSize" min="9" max="28" value="14" oninput="syncSliders()">
+          <div class="sr"><span>💬 Altyazı Kutu Şeffaflığı</span><span id="vSA">%65</span></div><input type="range" id="sBgAlpha" min="0" max="100" value="65" oninput="syncSliders()">
+          <div class="r"><label style="flex:1;font-size:10px">Yazı:<input type="color" id="sColor" value="#ffffff" oninput="syncSliders()"></label><label style="flex:1;font-size:10px">Kutu:<input type="color" id="sBgColor" value="#000000" oninput="syncSliders()"></label><label style="flex:1;font-size:10px">Kalınlık:<select id="sBold" onchange="syncSliders()"><option value="1">Kalın</option><option value="0">Normal</option></select></label></div>
+          <div class="r"><input type="text" id="presetName" placeholder="Tasarım profili adı..." style="margin:0"><button class="pri mb" style="padding:6px 10px" onclick="savePreset()">💾 Kaydet</button></div>
+          <div id="presetList" style="margin-top:5px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="paneApps" class="pane">
+      <div class="box">
+        <div class="bh"><span>📱 Uygulama Seçici & Yüzen Pencere Başlatıcı</span></div>
+        <div class="bb">
+          <select id="appSelect" onchange="saveApp()"><option value="">Uygulamalar yükleniyor...</option></select>
+          <button class="pri" onclick="launchSelectedFloating()">🪟 Seçili Uygulamayı Yüzen Pencere Olarak Aç</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="paneHelp" class="pane">
+      <div class="box">
+        <div class="bh"><span>👋 Hoş Geldin! Nasıl Kullanılır?</span></div>
+        <div class="bb" style="line-height:1.6">
+          Adım 1- Uygulamalar menüsünden bir video oynatıcı veya video izleme uygulaması seç.<br>
+          Adım 2- Seçtiğin uygulamaya git, bir videoya tıkla, paylaş sekmesinden bu uygulamayı seç.<br>
+          Adım 3- Ekran üstünde görüntüleme iznini aktif et.<br>
+          Adım 4- Çerçeve/GIF menüsünden videon için şeffaf PNG çerçeve ve hareketli GIF seç.<br>
+          İşte bu kadar, keyifli seyirler dost 🙃
+        </div>
+      </div>
     </div>
   </div>
 </div>
