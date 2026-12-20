@@ -13,6 +13,7 @@ import android.view.*
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -71,6 +72,7 @@ class FloatingManager(
         val exoPlayer = ExoPlayer.Builder(context).build().apply {
             setMediaItem(mediaBuilder.build())
             repeatMode = Player.REPEAT_MODE_OFF
+            volume = 1.0f
             addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED && !isLooping) onNext() }
             })
@@ -194,16 +196,44 @@ class FloatingManager(
         midBar.addView(btn("+15").apply { setOnClickListener { exoPlayer.seekTo(exoPlayer.currentPosition + 15000) } })
         container.addView(midBar)
 
+        val volBar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.parseColor("#AA000000"))
+            setPadding(10, 4, 10, 4)
+            layoutParams = FrameLayout.LayoutParams(-2, 46).apply { gravity = Gravity.BOTTOM or Gravity.START; setMargins(6, 0, 64, 6) }
+        }
+        val volTxt = TextView(context).apply { text = "🔊100%"; textSize = 10f; setTextColor(Color.WHITE) }
+        val volSeek = SeekBar(context).apply {
+            max = 100
+            progress = 100
+            layoutParams = LinearLayout.LayoutParams(150, -2)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    exoPlayer.volume = p / 100f
+                    volTxt.text = if (p == 0) "🔇0%" else "🔊$p%"
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        volTxt.setOnClickListener {
+            if (volSeek.progress > 0) volSeek.progress = 0 else volSeek.progress = 100
+        }
+        volBar.addView(volTxt)
+        volBar.addView(volSeek)
+        container.addView(volBar)
+
         val resizeBtn = TextView(context).apply {
             text = "◢"; textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#AA000000"))
             layoutParams = FrameLayout.LayoutParams(52, 52).apply { gravity = Gravity.BOTTOM or Gravity.END; setMargins(0, 0, 6, 6) }
         }
         container.addView(resizeBtn)
 
-        val hideRun = Runnable { topBar.visibility = View.GONE; midBar.visibility = View.GONE; resizeBtn.visibility = View.GONE }
+        val hideRun = Runnable { topBar.visibility = View.GONE; midBar.visibility = View.GONE; volBar.visibility = View.GONE; resizeBtn.visibility = View.GONE }
         fun showBtns() {
-            topBar.visibility = View.VISIBLE; midBar.visibility = View.VISIBLE; resizeBtn.visibility = View.VISIBLE
-            hideHandler.removeCallbacks(hideRun); hideHandler.postDelayed(hideRun, 3500)
+            topBar.visibility = View.VISIBLE; midBar.visibility = View.VISIBLE; volBar.visibility = View.VISIBLE; resizeBtn.visibility = View.VISIBLE
+            hideHandler.removeCallbacks(hideRun); hideHandler.postDelayed(hideRun, 4000)
         }
         showBtns()
 
@@ -213,8 +243,8 @@ class FloatingManager(
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> { sW = params.width; sH = params.height; tX = e.rawX; tY = e.rawY; true }
                 MotionEvent.ACTION_MOVE -> {
-                    params.width = (sW + (e.rawX - tX)).toInt().coerceIn(160, screenW - params.x)
-                    params.height = (sH + (e.rawY - tY)).toInt().coerceIn(140, screenH - params.y)
+                    params.width = (sW + (e.rawX - tX)).toInt().coerceIn(180, screenW - params.x)
+                    params.height = (sH + (e.rawY - tY)).toInt().coerceIn(150, screenH - params.y)
                     updateLayout(params.width, params.height); windowManager.updateViewLayout(container, params); true
                 }
                 else -> false
