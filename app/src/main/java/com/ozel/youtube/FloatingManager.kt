@@ -13,7 +13,6 @@ import android.view.*
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.SeekBar
 import android.widget.TextView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -58,6 +57,7 @@ class FloatingManager(
         val hideHandler = Handler(Looper.getMainLooper())
         var isLooping = false
         var subsEnabled = true
+        var appVolume = 1.0f
 
         val container = FrameLayout(context).apply { setBackgroundColor(Color.TRANSPARENT); elevation = 0f }
 
@@ -71,8 +71,8 @@ class FloatingManager(
 
         val exoPlayer = ExoPlayer.Builder(context).build().apply {
             setMediaItem(mediaBuilder.build())
+            volume = appVolume
             repeatMode = Player.REPEAT_MODE_OFF
-            volume = 1.0f
             addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED && !isLooping) onNext() }
             })
@@ -155,7 +155,7 @@ class FloatingManager(
 
         fun btn(t: String, bg: String = "#99000000") = TextView(context).apply {
             text = t; textSize = 11f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor(bg))
-            layoutParams = LinearLayout.LayoutParams(44, 44).apply { setMargins(2, 0, 2, 0) }
+            layoutParams = LinearLayout.LayoutParams(42, 42).apply { setMargins(2, 0, 2, 0) }
         }
 
         val topBar = LinearLayout(context).apply {
@@ -198,30 +198,27 @@ class FloatingManager(
 
         val volBar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor("#AA000000"))
-            setPadding(10, 4, 10, 4)
-            layoutParams = FrameLayout.LayoutParams(-2, 46).apply { gravity = Gravity.BOTTOM or Gravity.START; setMargins(6, 0, 64, 6) }
+            layoutParams = FrameLayout.LayoutParams(-2, -2).apply { gravity = Gravity.BOTTOM or Gravity.START; setMargins(6, 0, 0, 6) }
         }
-        val volTxt = TextView(context).apply { text = "🔊100%"; textSize = 10f; setTextColor(Color.WHITE) }
-        val volSeek = SeekBar(context).apply {
-            max = 100
-            progress = 100
-            layoutParams = LinearLayout.LayoutParams(150, -2)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    exoPlayer.volume = p / 100f
-                    volTxt.text = if (p == 0) "🔇0%" else "🔊$p%"
-                }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar?) {}
-            })
+        val volLabel = TextView(context).apply {
+            text = "100%"; textSize = 10f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#99000000"))
+            layoutParams = LinearLayout.LayoutParams(52, 42).apply { setMargins(2, 0, 2, 0) }
         }
-        volTxt.setOnClickListener {
-            if (volSeek.progress > 0) volSeek.progress = 0 else volSeek.progress = 100
-        }
-        volBar.addView(volTxt)
-        volBar.addView(volSeek)
+        volBar.addView(btn("🔉").apply {
+            setOnClickListener {
+                appVolume = (appVolume - 0.2f).coerceIn(0f, 1f)
+                exoPlayer.volume = appVolume
+                volLabel.text = "${(appVolume * 100).toInt()}%"
+            }
+        })
+        volBar.addView(volLabel)
+        volBar.addView(btn("🔊").apply {
+            setOnClickListener {
+                appVolume = (appVolume + 0.2f).coerceIn(0f, 1f)
+                exoPlayer.volume = appVolume
+                volLabel.text = "${(appVolume * 100).toInt()}%"
+            }
+        })
         container.addView(volBar)
 
         val resizeBtn = TextView(context).apply {
@@ -233,7 +230,7 @@ class FloatingManager(
         val hideRun = Runnable { topBar.visibility = View.GONE; midBar.visibility = View.GONE; volBar.visibility = View.GONE; resizeBtn.visibility = View.GONE }
         fun showBtns() {
             topBar.visibility = View.VISIBLE; midBar.visibility = View.VISIBLE; volBar.visibility = View.VISIBLE; resizeBtn.visibility = View.VISIBLE
-            hideHandler.removeCallbacks(hideRun); hideHandler.postDelayed(hideRun, 4000)
+            hideHandler.removeCallbacks(hideRun); hideHandler.postDelayed(hideRun, 3500)
         }
         showBtns()
 
